@@ -182,6 +182,7 @@ class AppServices {
   /// 数据变更版本号：非 Stream 的汇总/列表页监听它刷新。
   final ValueNotifier<int> revision = ValueNotifier(0);
   final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
+  final ValueNotifier<String> language = ValueNotifier<String>('system');
 
   void notifyChanged() => revision.value++;
 
@@ -190,6 +191,7 @@ class AppServices {
     await db.close();
     revision.dispose();
     themeMode.dispose();
+    language.dispose();
   }
 }
 

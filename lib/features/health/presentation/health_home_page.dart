@@ -96,6 +96,11 @@ class _HealthHomePageState extends State<HealthHomePage> {
     final diet = _diet ?? const DietDaySummary(date: '', kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, entryCount: 0);
     final ex = _exercise ?? const ExerciseDaySummary(date: '', minutes: 0, kcal: 0, entryCount: 0);
     final progress = _targets.targetKcal <= 0 ? 0.0 : (diet.kcal / _targets.targetKcal).clamp(0.0, 1.0);
+    final weekWithFood = _week.where((d) => d.diet.entryCount > 0).toList();
+    final avgKcal = weekWithFood.isEmpty ? 0.0 : weekWithFood.fold<double>(0, (a, d) => a + d.diet.kcal) / weekWithFood.length;
+    final totalExerciseMin = _week.fold<int>(0, (a, d) => a + d.exercise.minutes);
+    final onTargetDays = weekWithFood.where((d) => d.diet.kcal <= _targets.targetKcal).length;
+    final bmi = _targets.bmi;
     return Scaffold(
       backgroundColor: t.colors.bg,
       body: SafeArea(
@@ -137,7 +142,10 @@ class _HealthHomePageState extends State<HealthHomePage> {
                                 ],
                               ),
                               const SizedBox(height: 10),
-                              PaperProgress(value: progress),
+                              Semantics(
+                                label: '今日热量进度：${diet.kcal.round()} / ${_targets.targetKcal} 千卡',
+                                child: PaperProgress(value: progress),
+                              ),
                               const SizedBox(height: 10),
                               Row(children: [
                                 _macroLine('蛋白质', diet.proteinG, _targets.targetProteinG),
@@ -193,6 +201,33 @@ class _HealthHomePageState extends State<HealthHomePage> {
                                   ),
                                 ),
                             ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Semantics(
+                          container: true,
+                          label: '近 7 天概览：有饮食记录 ${weekWithFood.length} 天，日均摄入 ${avgKcal.round()} 千卡，运动合计 $totalExerciseMin 分钟，热量未超目标 $onTargetDays 天',
+                          child: PaperCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('近 7 天概览', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.colors.text2)),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 18,
+                                  runSpacing: 8,
+                                  children: [
+                                    Text('有饮食记录 ${weekWithFood.length} 天 · 日均 ${avgKcal.round()} 千卡', style: TextStyle(fontSize: 12, color: t.colors.text)),
+                                    Text('运动合计 $totalExerciseMin 分钟', style: TextStyle(fontSize: 12, color: t.colors.text)),
+                                    Text('热量未超目标 $onTargetDays 天', style: TextStyle(fontSize: 12, color: t.colors.text)),
+                                  ],
+                                ),
+                                if (bmi != null) ...[
+                                  const SizedBox(height: 10),
+                                  Text('BMI ${bmi.toStringAsFixed(1)} · ${bmiCategory(bmi)}（按中国成人参考范围，仅参考）', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.accentStrong)),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 14),

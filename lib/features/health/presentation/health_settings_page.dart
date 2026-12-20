@@ -17,6 +17,7 @@ class HealthSettingsPage extends StatefulWidget {
 class _HealthSettingsPageState extends State<HealthSettingsPage> {
   AppServices? _s;
   final _weight = TextEditingController();
+  final _height = TextEditingController();
   final _kcal = TextEditingController();
   final _protein = TextEditingController();
   final _carbs = TextEditingController();
@@ -42,6 +43,7 @@ class _HealthSettingsPageState extends State<HealthSettingsPage> {
     if (!mounted) return;
     String fmt(double? v) => v == null ? '' : (v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1));
     _weight.text = fmt(t.weightKg);
+    _height.text = fmt(t.heightCm);
     _kcal.text = '${t.targetKcal}';
     _protein.text = fmt(t.targetProteinG);
     _carbs.text = fmt(t.targetCarbsG);
@@ -52,6 +54,7 @@ class _HealthSettingsPageState extends State<HealthSettingsPage> {
   @override
   void dispose() {
     _weight.dispose();
+    _height.dispose();
     _kcal.dispose();
     _protein.dispose();
     _carbs.dispose();
@@ -74,8 +77,10 @@ class _HealthSettingsPageState extends State<HealthSettingsPage> {
       final kcal = int.tryParse(_kcal.text.trim());
       if (weight == null) throw const FormatException('体重请输入数字');
       if (kcal == null) throw const FormatException('每日热量目标请输入整数');
+      final height = _opt(_height);
       await s.health.saveTargets(HealthTargets(
         weightKg: weight,
+        heightCm: height,
         targetKcal: kcal,
         targetProteinG: _opt(_protein),
         targetCarbsG: _opt(_carbs),
@@ -107,6 +112,11 @@ class _HealthSettingsPageState extends State<HealthSettingsPage> {
                           label: '体重（kg，用于运动消耗估算）',
                           hint: '采用 MET × 体重 × 时长粗略估算，仅供参考',
                           child: TextField(controller: _weight, keyboardType: numType, decoration: const InputDecoration(hintText: '60')),
+                        ),
+                        FormFieldBox(
+                          label: '身高（cm，可空，用于 BMI 参考）',
+                          hint: '填写后才显示 BMI；仅按中国成人 BMI 参考范围提示',
+                          child: TextField(controller: _height, keyboardType: numType, decoration: const InputDecoration(hintText: '例如 170')),
                         ),
                         FormFieldBox(
                           label: '每日热量目标（千卡）',

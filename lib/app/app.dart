@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_strings.dart';
 import '../core/theme/tokens.dart';
 import '../features/ocr/data/share_intent_service.dart';
 import 'app_lock.dart';
@@ -32,6 +33,7 @@ class _MyLifeAppState extends State<MyLifeApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       StartupTrace.mark('first_frame');
+      unawaited(_loadLanguage());
       widget.services.reminders.bootstrapOnStart();
       unawaited(widget.services.attachments.cleanupPreviews());
       unawaited(widget.services.autoSync.onAppStart());
@@ -39,6 +41,13 @@ class _MyLifeAppState extends State<MyLifeApp> with WidgetsBindingObserver {
       if (path != null) _openSharedImage(path);
     });
     _share.listen(_openSharedImage);
+  }
+
+  Future<void> _loadLanguage() async {
+    try {
+      final v = await widget.services.appSettings.language();
+      widget.services.language.value = v;
+    } catch (_) {}
   }
 
   void _openSharedImage(String path) {
@@ -65,22 +74,30 @@ class _MyLifeAppState extends State<MyLifeApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return AppScope(
       services: widget.services,
-      child: ValueListenableBuilder<ThemeMode>(
-        valueListenable: widget.services.themeMode,
-        builder: (context, mode, _) {
-          return MaterialApp.router(
-            title: '生活管理',
-            debugShowCheckedModeBanner: false,
-            theme: buildPaperTheme(c: paperLight, brightness: Brightness.light),
-            darkTheme: buildPaperTheme(c: paperDark, brightness: Brightness.dark),
-            themeMode: mode,
-            routerConfig: _router,
-            builder: (context, child) => AppLockGate(lock: widget.services.appLock, initialEnabled: widget.initialLockEnabled, child: child ?? const SizedBox.shrink()),
-            locale: const Locale('zh', 'CN'),
-            supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          );
-        },
+      child: ValueListenableBuilder<String>(
+        valueListenable: widget.services.language,
+        builder: (context, language, _) => ValueListenableBuilder<ThemeMode>(
+          valueListenable: widget.services.themeMode,
+          builder: (context, mode, _) {
+            final locale = switch (language) {
+              'zh' => const Locale('zh', 'CN'),
+              'en' => const Locale('en'),
+              _ => null,
+            };
+            return MaterialApp.router(
+              title: '生活管理',
+              debugShowCheckedModeBanner: false,
+              theme: buildPaperTheme(c: paperLight, brightness: Brightness.light),
+              darkTheme: buildPaperTheme(c: paperDark, brightness: Brightness.dark),
+              themeMode: mode,
+              routerConfig: _router,
+              builder: (context, child) => AppLockGate(lock: widget.services.appLock, initialEnabled: widget.initialLockEnabled, child: child ?? const SizedBox.shrink()),
+              locale: locale,
+              supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
+              localizationsDelegates: [AppStrings.delegate, ...GlobalMaterialLocalizations.delegates],
+            );
+          },
+        ),
       ),
     );
   }

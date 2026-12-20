@@ -6,13 +6,32 @@ class HealthTargets {
   final double? targetCarbsG;
   final double? targetFatG;
 
+  /// 身高（cm，可空）；填写后才计算 BMI。
+  final double? heightCm;
+
   const HealthTargets({
+    this.heightCm,
     this.weightKg = 60,
     this.targetKcal = 2000,
     this.targetProteinG,
     this.targetCarbsG,
     this.targetFatG,
   });
+
+  /// BMI = 体重(kg) / 身高(m)^2；缺少身高或体重无效时返回 null。
+  double? get bmi {
+    final h = heightCm;
+    if (h == null || h <= 0 || weightKg <= 0) return null;
+    final m = h / 100;
+    return weightKg / (m * m);
+  }
+}
+
+String bmiCategory(double bmi) {
+  if (bmi < 18.5) return '偏瘦';
+  if (bmi < 24) return '正常';
+  if (bmi < 28) return '超重';
+  return '肥胖';
 }
 
 class DietDaySummary {

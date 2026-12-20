@@ -6,6 +6,16 @@ import '../../../core/money/money.dart';
 
 /// 信用卡数据层（§6.7 / RFC-015 / RFC-022 / RFC-027）。
 /// 消费记 expense；还款记 transfer（不计收支/预算）；账单金额可 NULL 待填。
+/// 单张信用卡的账单摘要（只读聚合，不修改数据）。
+class CreditCardSummary {
+  final int billCount;
+  final int? latestStatementCents;
+  final int outstandingCents;
+  final int paidTotalCents;
+  const CreditCardSummary({required this.billCount, this.latestStatementCents, required this.outstandingCents, required this.paidTotalCents});
+  bool get hasBills => billCount > 0;
+}
+
 class CreditRepository {
   final AppDatabase db;
   final Clock clock;
@@ -102,6 +112,35 @@ class CreditRepository {
       ..where((b) => b.cardId.equals(cardId) & b.deletedAt.isNull())
       ..orderBy([(b) => OrderingTerm.desc(b.statementMonth)]);
     return q.watch();
+  }
+
+  /// 汇总该卡所有未删除账单：待还合计、累计已还、最近一期账单金额。
+  Future<CreditCardSummary> cardSummary(int cardId) async {
+    final bills = await (db.select(db.creditCardBills)
+          ..where((b) => b.cardId.equals(cardId) & b.deletedAt.isNull()))
+        .get();
+    if (bills.isEmpty) {
+      return const CreditCardSummary(billCount: 0, outstandingCents: 0, paidTotalCents: 0);
+    }
+    final sorted = [...bills]..sort((a, b) => b.statementMonth.compareTo(a.statementMonth));
+    int? latest;
+    var outstanding = 0;
+    var paidAll = 0;
+    for (final b in bills) {
+      final paid = await paidTotal(b.id);
+      paidAll += paid;
+      if (b.statementAmountCents != null) {
+        final rem = b.statementAmountCents! - paid;
+        if (rem > 0) outstanding += rem;
+      }
+    }
+    for (final b in sorted) {
+      if (b.statementAmountCents != null) {
+        latest = b.statementAmountCents;
+        break;
+      }
+    }
+    return CreditCardSummary(billCount: bills.length, latestStatementCents: latest, outstandingCents: outstanding, paidTotalCents: paidAll);
   }
 
   Future<CreditCardBill?> getBill(int id) async {

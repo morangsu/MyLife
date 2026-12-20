@@ -7,6 +7,7 @@ class AppSettingsService {
   final Clock clock;
   AppSettingsService(this.db, this.clock);
 
+  static const String languageKey = 'ui.language';
   static const String subscriptionRemindDaysKey = 'subscription_remind_days';
   static const int defaultSubscriptionRemindDays = 3;
   static const int maxSubscriptionRemindDays = 60;
@@ -41,6 +42,17 @@ class AppSettingsService {
   }
 
   Future<void> setBool(String key, bool value) => set(key, value ? 'true' : 'false');
+
+  /// 界面语言：system / zh / en（未知值降级为 system）。
+  Future<String> language() async {
+    final v = await get(languageKey);
+    return v == 'zh' || v == 'en' ? v! : 'system';
+  }
+
+  Future<void> setLanguage(String code) async {
+    final v = code == 'zh' || code == 'en' ? code : 'system';
+    await set(languageKey, v);
+  }
 
   /// 订阅到期提前提醒天数（0–60，默认 3）。
   Future<int> subscriptionRemindDays() async {

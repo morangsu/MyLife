@@ -27,6 +27,7 @@ class HealthRepository {
   static const String targetProteinKey = 'health.target_protein_g';
   static const String targetCarbsKey = 'health.target_carbs_g';
   static const String targetFatKey = 'health.target_fat_g';
+  static const String heightKey = 'health.height_cm';
 
   // ---------- 目标设置 ----------
 
@@ -35,9 +36,12 @@ class HealthRepository {
     final weightRaw = parseD(await settings.get(weightKey));
     final weight = (weightRaw ?? 60).clamp(20.0, 400.0).toDouble();
     final target = (await settings.getInt(targetKcalKey) ?? 2000).clamp(800, 10000);
+    final heightRaw = parseD(await settings.get(heightKey));
+    final height = (heightRaw != null && heightRaw >= 100 && heightRaw <= 250) ? heightRaw : null;
     return HealthTargets(
       weightKg: weight,
       targetKcal: target,
+      heightCm: height,
       targetProteinG: parseD(await settings.get(targetProteinKey)),
       targetCarbsG: parseD(await settings.get(targetCarbsKey)),
       targetFatG: parseD(await settings.get(targetFatKey)),
@@ -47,6 +51,7 @@ class HealthRepository {
   Future<void> saveTargets(HealthTargets t) async {
     if (t.weightKg < 20 || t.weightKg > 400) throw ArgumentError('体重需在 20–400 kg 之间');
     if (t.targetKcal < 800 || t.targetKcal > 10000) throw ArgumentError('每日热量目标需在 800–10000 千卡之间');
+    if (t.heightCm != null && (t.heightCm! < 100 || t.heightCm! > 250)) throw ArgumentError('身高需在 100–250 cm 之间');
     _nonNegative(t.targetProteinG, '蛋白质目标');
     _nonNegative(t.targetCarbsG, '碳水目标');
     _nonNegative(t.targetFatG, '脂肪目标');
@@ -59,6 +64,7 @@ class HealthRepository {
         await settings.set(key, v.toString());
       }
     }
+    await putNullable(heightKey, t.heightCm);
     await putNullable(targetProteinKey, t.targetProteinG);
     await putNullable(targetCarbsKey, t.targetCarbsG);
     await putNullable(targetFatKey, t.targetFatG);

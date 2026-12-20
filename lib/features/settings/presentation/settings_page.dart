@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
 import '../data/export_service.dart';
@@ -138,12 +139,13 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final t = PaperTheme.of(context);
     final s = context.services;
+    final l10n = AppStrings.of(context);
     return Scaffold(
       backgroundColor: t.colors.bg,
       body: SafeArea(
         child: Column(
           children: [
-            const PageHeader(title: '设置', showBack: true),
+            PageHeader(title: l10n.t('settings.title'), showBack: true),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
@@ -152,16 +154,37 @@ class _SettingsPageState extends State<SettingsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('外观', style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
+                        Text(l10n.t('settings.appearance'), style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 8),
                         ValueListenableBuilder<ThemeMode>(
                           valueListenable: s.themeMode,
                           builder: (context, mode, _) => Wrap(
                             spacing: 8,
                             children: [
-                              PaperPill(label: '跟随系统', selected: mode == ThemeMode.system, onTap: () => s.themeMode.value = ThemeMode.system),
-                              PaperPill(label: '浅色', selected: mode == ThemeMode.light, onTap: () => s.themeMode.value = ThemeMode.light),
-                              PaperPill(label: '深色', selected: mode == ThemeMode.dark, onTap: () => s.themeMode.value = ThemeMode.dark),
+                              PaperPill(label: l10n.t('settings.system'), selected: mode == ThemeMode.system, onTap: () => s.themeMode.value = ThemeMode.system),
+                              PaperPill(label: l10n.t('settings.light'), selected: mode == ThemeMode.light, onTap: () => s.themeMode.value = ThemeMode.light),
+                              PaperPill(label: l10n.t('settings.dark'), selected: mode == ThemeMode.dark, onTap: () => s.themeMode.value = ThemeMode.dark),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  PaperCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.t('settings.language'), style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 8),
+                        ValueListenableBuilder<String>(
+                          valueListenable: s.language,
+                          builder: (context, lang, _) => Wrap(
+                            spacing: 8,
+                            children: [
+                              PaperPill(label: l10n.t('settings.langSystem'), selected: lang == 'system', onTap: () => _setLanguage(s, 'system')),
+                              PaperPill(label: l10n.t('settings.langZh'), selected: lang == 'zh', onTap: () => _setLanguage(s, 'zh')),
+                              PaperPill(label: l10n.t('settings.langEn'), selected: lang == 'en', onTap: () => _setLanguage(s, 'en')),
                             ],
                           ),
                         ),
@@ -173,16 +196,16 @@ class _SettingsPageState extends State<SettingsPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     child: Column(
                       children: [
-                        _row(context, t, '记账与分类', '分类 / 预算 / 报表', () => context.push('/categories')),
-                        _row(context, t, '预算', '月度与分类预算', () => context.push('/budgets')),
-                        _row(context, t, '报表统计', '收支 / 占比 / 净额', () => context.push('/reports')),
-                        _row(context, t, '信用卡', '卡片 / 账单 / 还款', () => context.push('/credit')),
-                        _row(context, t, '订阅管理', '到期仅提醒 / 确认续费才入账', () => context.push('/subscriptions')),
-                        _row(context, t, '保险管理', '保费支出 + 保单信息 / 保额 / 保障期间', () => context.push('/insurance')),
-                        _row(context, t, '发票管理', 'OCR 识别的发票 / 发票号 / 销售方 / 税额', () => context.push('/invoices')),
-                        _row(context, t, '提醒与权限', '通知权限 / 精确提醒 / 立即检查', () => context.push('/reminders')),
-                        _row(context, t, '回收站', '30 天内可恢复 / 彻底删除', () => context.push('/trash')),
-                        _row(context, t, '标签管理', '重命名 / 删除同步', () => context.push('/tags')),
+                        _row(context, t, l10n.t('settings.section.ledger'), l10n.t('settings.section.ledgerSub'), () => context.push('/categories')),
+                        _row(context, t, l10n.t('settings.budget'), l10n.t('settings.budgetSub'), () => context.push('/budgets')),
+                        _row(context, t, l10n.t('settings.reports'), l10n.t('settings.reportsSub'), () => context.push('/reports')),
+                        _row(context, t, l10n.t('settings.credit'), l10n.t('settings.creditSub'), () => context.push('/credit')),
+                        _row(context, t, l10n.t('settings.subs'), l10n.t('settings.subsSub'), () => context.push('/subscriptions')),
+                        _row(context, t, l10n.t('settings.ins'), l10n.t('settings.insSub'), () => context.push('/insurance')),
+                        _row(context, t, l10n.t('settings.inv'), l10n.t('settings.invSub'), () => context.push('/invoices')),
+                        _row(context, t, l10n.t('settings.reminders'), l10n.t('settings.remindersSub'), () => context.push('/reminders')),
+                        _row(context, t, l10n.t('settings.trash'), l10n.t('settings.trashSub'), () => context.push('/trash')),
+                        _row(context, t, l10n.t('settings.tags'), l10n.t('settings.tagsSub'), () => context.push('/tags')),
                       ],
                     ),
                   ),
@@ -191,35 +214,35 @@ class _SettingsPageState extends State<SettingsPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     child: Column(
                       children: [
-                        _row(context, t, '数据与备份', '导出 / 恢复本地备份', () => context.push('/settings/backup')),
-                        _row(context, t, '应用锁', _appLockEnabled ? '已开启：启动 / 切回需生物识别或设备密码' : '未开启：启动 App 时验证生物识别或设备密码', _toggleAppLock),
+                        _row(context, t, l10n.t('settings.data'), l10n.t('settings.dataSub'), () => context.push('/settings/backup')),
+                        _row(context, t, l10n.t('settings.appLock'), l10n.t(_appLockEnabled ? 'settings.appLockOn' : 'settings.appLockOff'), _toggleAppLock),
                         _row(
                           context,
                           t,
-                          'AI 助手',
-                          _aiEnabled ? '对话记账 / 整理 / 写日记 / 检索 · 可撤销' : 'AI 未启用（到 AI 设置开启）',
+                          l10n.t('settings.ai'),
+                          l10n.t(_aiEnabled ? 'settings.aiSubOn' : 'settings.aiSubOff'),
                           () => context.push('/ai'),
                           enabled: _aiEnabled,
                         ),
                         _row(
                           context,
                           t,
-                          'AI 设置',
-                          _aiEnabled ? '开关 / 后端 / 模型 / API Key / 可读范围' : 'AI 未启用 · 在此开启',
+                          l10n.t('settings.aiSettings'),
+                          l10n.t(_aiEnabled ? 'settings.aiSettingsSubOn' : 'settings.aiSettingsSubOff'),
                           () => context.push('/ai/settings'),
                         ),
                         _row(
                           context,
                           t,
-                          'AI 审计日志',
-                          '记录 AI 写入 / 回滚（按字段白名单与副作用）',
+                          l10n.t('settings.aiAudit'),
+                          l10n.t('settings.aiAuditSub'),
                           () => context.push('/ai/audit'),
                           enabled: _aiEnabled,
                         ),
-                        _row(context, t, '语义索引', 'BGE 端侧向量 · 重建索引', () => context.push('/semantic')),
-                        _row(context, t, '本地加密', 'SQLCipher · 密钥由系统安全存储托管', () => context.push('/settings/encryption')),
-                        _row(context, t, '云同步', 'WebDAV / GitHub / Gitee · 上传前加密', () => context.push('/settings/cloud-sync')),
-                        _row(context, t, '关于 / 开源许可', '版本与许可', () => context.push('/settings/about')),
+                        _row(context, t, l10n.t('settings.semantic'), l10n.t('settings.semanticSub'), () => context.push('/semantic')),
+                        _row(context, t, l10n.t('settings.encryption'), l10n.t('settings.encryptionSub'), () => context.push('/settings/encryption')),
+                        _row(context, t, l10n.t('settings.cloud'), l10n.t('settings.cloudSub'), () => context.push('/settings/cloud-sync')),
+                        _row(context, t, l10n.t('settings.about'), l10n.t('settings.aboutSub'), () => context.push('/settings/about')),
                       ],
                     ),
                   ),
@@ -228,19 +251,19 @@ class _SettingsPageState extends State<SettingsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('导出（只读）', style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
+                        Text(l10n.t('settings.exportTitle'), style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            OutlinedButton(onPressed: () => _export(ExportFormat.csv), child: const Text('导出 CSV')),
-                            OutlinedButton(onPressed: () => _export(ExportFormat.markdown), child: const Text('导出 Markdown')),
-                            OutlinedButton(onPressed: () => _export(ExportFormat.beancount), child: const Text('导出 Beancount')),
+                            OutlinedButton(onPressed: () => _export(ExportFormat.csv), child: Text(l10n.t('settings.exportCsv'))),
+                            OutlinedButton(onPressed: () => _export(ExportFormat.markdown), child: Text(l10n.t('settings.exportMd'))),
+                            OutlinedButton(onPressed: () => _export(ExportFormat.beancount), child: Text(l10n.t('settings.exportBc'))),
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text('写入应用文档 exports/ 并弹出预览，可复制全文；仅含活跃数据，不含回收站。', style: TextStyle(fontSize: 11, color: t.colors.hint)),
+                        Text(l10n.t('settings.exportNote'), style: TextStyle(fontSize: 11, color: t.colors.hint)),
                       ],
                     ),
                   ),
@@ -253,9 +276,16 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Future<void> _setLanguage(AppServices s, String code) async {
+    s.language.value = code;
+    try {
+      await s.appSettings.setLanguage(code);
+    } catch (_) {}
+  }
+
   Widget _row(BuildContext context, PaperTheme t, String title, String sub, VoidCallback onTap, {bool enabled = true}) {
     return InkWell(
-      onTap: enabled ? onTap : () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('AI 未启用，可到「AI 设置」开启'))),
+      onTap: enabled ? onTap : () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).t('settings.aiDisabledSnack')))),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(

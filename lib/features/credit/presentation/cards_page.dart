@@ -6,8 +6,9 @@ import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
+import '../data/credit_repository.dart';
 
-/// C-01 卡片列表：只存后四位，不存完整卡号；展示账单日/还款日。
+/// C-01 卡片列表：只存后四位，不存完整卡号；展示账单日/还款日、待还合计与额度使用率。
 class CreditCardsPage extends StatefulWidget {
   const CreditCardsPage({super.key});
 
@@ -16,6 +17,29 @@ class CreditCardsPage extends StatefulWidget {
 }
 
 class _CreditCardsPageState extends State<CreditCardsPage> {
+  AppServices? _s;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final s = context.services;
+    if (_s != s) {
+      _s?.revision.removeListener(_refresh);
+      _s = s;
+      s.revision.addListener(_refresh);
+    }
+  }
+
+  @override
+  void dispose() {
+    _s?.revision.removeListener(_refresh);
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = PaperTheme.of(context);
@@ -82,6 +106,46 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                                   Expanded(child: _kv(t, '额度', c.creditLimitCents != null ? Money.cents(c.creditLimitCents!).format(symbol: true, thousands: true) : '未设置')),
                                   Expanded(child: _kv(t, '账单日 / 还款日', '每月 ${c.billingDay} 日 / ${c.dueDay} 日')),
                                 ],
+                              ),
+                              FutureBuilder<CreditCardSummary>(
+                                future: s.credit.cardSummary(c.id),
+                                builder: (context, sumSnap) {
+                                  final sum = sumSnap.data;
+                                  if (sum == null) {
+                                    return const Padding(
+                                      padding: EdgeInsets.only(top: 10),
+                                      child: LinearProgressIndicator(),
+                                    );
+                                  }
+                                  final limit = c.creditLimitCents;
+                                  final utilization = limit != null && limit > 0 ? (sum.outstandingCents / limit).clamp(0.0, 1.0).toDouble() : null;
+                                  final availableRaw = limit == null ? 0 : limit - sum.outstandingCents;
+                                  final int available = (availableRaw < 0 ? 0 : availableRaw).toInt();
+                                  return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Divider(height: 18),
+                                      Row(
+                                        children: [
+                                          Expanded(child: _kv(t, '待还合计', sum.hasBills ? Money.cents(sum.outstandingCents).format(symbol: true, thousands: true) : '暂无账单')),
+                                          Expanded(child: _kv(t, '累计已还', sum.hasBills ? Money.cents(sum.paidTotalCents).format(symbol: true, thousands: true) : '—')),
+                                        ],
+                                      ),
+                                      if (utilization != null) ...[
+                                        const SizedBox(height: 8),
+                                        Semantics(
+                                          label: '额度使用率 ${(utilization * 100).round()}%，可用额度 ${Money.cents(available).format(symbol: true, thousands: true)}',
+                                          child: PaperProgress(value: utilization),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '额度使用率 ${(utilization * 100).round()}% · 可用 ${Money.cents(available).format(symbol: true, thousands: true)}',
+                                          style: TextStyle(fontSize: 11.5, color: t.colors.hint),
+                                        ),
+                                      ],
+                                    ],
+                                  );
+                                },
                               ),
                             ],
                           ),
