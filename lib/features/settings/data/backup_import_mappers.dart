@@ -485,3 +485,43 @@ for (final j in rows('todo_subtasks')) {
   await insertImportedTodoSubtask(db, j, todo);
 }
 }
+
+/// 备份导入：向量阶段（实体 ID 按映射重写）。
+Future<void> importEmbeddingsPhase(
+  AppDatabase db,
+  List<Map<String, dynamic>> Function(String) rows,
+  Map<int, int> txnMap,
+  Map<int, int> todoMap,
+  Map<int, int> journalMap,
+  Map<int, int> dietMap,
+  Map<int, int> exerciseMap,
+) async {
+// 向量
+for (final j in rows('embeddings')) {
+  final type = j['entityType'] as String;
+  final oldId = j['entityId'] as int;
+  int? newId;
+  switch (type) {
+    case 'transaction':
+      newId = txnMap[oldId];
+    case 'todo':
+      newId = todoMap[oldId];
+    case 'journal':
+      newId = journalMap[oldId];
+    case 'diet':
+      newId = dietMap[oldId];
+    case 'exercise':
+      newId = exerciseMap[oldId];
+  }
+  if (newId == null) continue;
+  await db.into(db.embeddings).insert(EmbeddingsCompanion.insert(
+        entityType: type,
+        entityId: newId,
+        chunkHash: j['chunkHash'] as String,
+        chunkText: j['chunkText'] as String,
+        embedding: Uint8List.fromList((j['embedding'] as List).cast<int>()),
+        modelVersion: j['modelVersion'] as String,
+        updatedAt: j['updatedAt'] as int,
+      ));
+}
+}

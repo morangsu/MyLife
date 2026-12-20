@@ -88,34 +88,8 @@ extension BackupImportMergeOps on BackupService {
       await importTagsPhase(db, rows);
 
 
-      // 向量
-      for (final j in rows('embeddings')) {
-        final type = j['entityType'] as String;
-        final oldId = j['entityId'] as int;
-        int? newId;
-        switch (type) {
-          case 'transaction':
-            newId = txnMap[oldId];
-          case 'todo':
-            newId = todoMap[oldId];
-          case 'journal':
-            newId = journalMap[oldId];
-          case 'diet':
-            newId = dietMap[oldId];
-          case 'exercise':
-            newId = exerciseMap[oldId];
-        }
-        if (newId == null) continue;
-        await db.into(db.embeddings).insert(EmbeddingsCompanion.insert(
-              entityType: type,
-              entityId: newId,
-              chunkHash: j['chunkHash'] as String,
-              chunkText: j['chunkText'] as String,
-              embedding: Uint8List.fromList((j['embedding'] as List).cast<int>()),
-              modelVersion: j['modelVersion'] as String,
-              updatedAt: j['updatedAt'] as int,
-            ));
-      }
+      await importEmbeddingsPhase(db, rows, txnMap, todoMap, journalMap, dietMap, exerciseMap);
+
 
       await importAuditAndSyncStatePhase(db, rows, txnMap, todoMap, journalMap, dietMap, exerciseMap, cardMap, billMap);
 
