@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/tags/tag_service.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
@@ -76,18 +77,18 @@ class _TagsPageState extends State<TagsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('重命名标签'),
+        title: Text(AppStrings.of(context).tr('重命名标签')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: ctrl, decoration: const InputDecoration(hintText: '新名称')),
+            TextField(controller: ctrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('新名称'))),
             const SizedBox(height: 8),
-            const Text('重命名会同步更新所有使用该标签的记录。', style: TextStyle(fontSize: 12)),
+            Text(AppStrings.of(context).tr('重命名会同步更新所有使用该标签的记录。'), style: TextStyle(fontSize: 12)),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('确认')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('确认'))),
         ],
       ),
     );
@@ -105,14 +106,14 @@ class _TagsPageState extends State<TagsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('删除标签“${row.name}”？'),
-        content: const Text('会从所有使用该标签的记录中移除，再删除字典行；不会删除记录本身。'),
+        title: Text('${AppStrings.of(context).tr('删除标签“')}${row.name}？'),
+        content: Text(AppStrings.of(context).tr('会从所有使用该标签的记录中移除，再删除字典行；不会删除记录本身。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(AppStrings.of(context).tr('删除')),
           ),
         ],
       ),
@@ -132,7 +133,7 @@ class _TagsPageState extends State<TagsPage> {
         child: Column(
           children: [
             PageHeader(
-              title: '标签管理',
+              title: AppStrings.of(context).tr('标签管理'),
               showBack: true,
               actions: [
                 IconButton(
@@ -141,11 +142,11 @@ class _TagsPageState extends State<TagsPage> {
                     final ok = await showDialog<bool>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        title: const Text('新建标签'),
-                        content: TextField(controller: ctrl, decoration: const InputDecoration(hintText: '标签名称')),
+                        title: Text(AppStrings.of(context).tr('新建标签')),
+                        content: TextField(controller: ctrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('标签名称'))),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-                          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
+                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+                          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('保存'))),
                         ],
                       ),
                     );
@@ -155,7 +156,7 @@ class _TagsPageState extends State<TagsPage> {
                     }
                   },
                   icon: const Icon(Icons.add),
-                  tooltip: '新建标签',
+                  tooltip: AppStrings.of(context).tr('新建标签'),
                 ),
               ],
             ),
@@ -168,7 +169,7 @@ class _TagsPageState extends State<TagsPage> {
                   }
                   final rows = snap.data!;
                   if (rows.isEmpty) {
-                    return const EmptyState(title: '还没有标签', hint: '记账、待办、日记里都可以添加标签', icon: Icons.sell_outlined);
+                    return EmptyState(title: AppStrings.of(context).tr('还没有标签'), hint: AppStrings.of(context).tr('记账、待办、日记里都可以添加标签'), icon: Icons.sell_outlined);
                   }
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
@@ -189,15 +190,15 @@ class _TagsPageState extends State<TagsPage> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(r.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
-                                          Text('使用 ${r.count} 次', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                          Text('${AppStrings.of(context).tr('使用 ')}${r.count}${AppStrings.of(context).tr(' 次')}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                         ],
                                       ),
                                     ),
-                                    TextButton(onPressed: () => _rename(r), child: const Text('重命名', style: TextStyle(fontSize: 12))),
+                                    TextButton(onPressed: () => _rename(r), child: Text(AppStrings.of(context).tr('重命名'), style: const TextStyle(fontSize: 12))),
                                     TextButton(
                                       onPressed: () => _delete(r),
                                       style: TextButton.styleFrom(foregroundColor: t.colors.danger),
-                                      child: const Text('删除', style: TextStyle(fontSize: 12)),
+                                      child: Text(AppStrings.of(context).tr('删除'), style: const TextStyle(fontSize: 12)),
                                     ),
                                   ],
                                 ),

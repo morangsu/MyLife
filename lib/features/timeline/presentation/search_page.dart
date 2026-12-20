@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
 import '../../../core/tags/tag_service.dart';
@@ -113,10 +114,10 @@ class _SearchPageState extends State<SearchPage> {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('日记片段'),
+            title: Text(AppStrings.of(context).tr('日记片段')),
             content: Text(hit.chunkText),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppStrings.of(context).tr('关闭'))),
             ],
           ),
         );
@@ -131,7 +132,7 @@ class _SearchPageState extends State<SearchPage> {
       body: SafeArea(
         child: Column(
           children: [
-            PageHeader(title: '全局搜索', showBack: true),
+            PageHeader(title: AppStrings.of(context).tr('全局搜索'), showBack: true),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: TextField(
@@ -140,7 +141,7 @@ class _SearchPageState extends State<SearchPage> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: _run,
                 decoration: InputDecoration(
-                  hintText: _semanticMode ? '用自然语言描述要查找的记录…' : '搜索账目、待办、日记、饮食、运动…',
+                  hintText: _semanticMode ? AppStrings.of(context).tr('用自然语言描述要查找的记录…') : AppStrings.of(context).tr('搜索账目、待办、日记、饮食、运动…'),
                   prefixIcon: const Icon(Icons.search, size: 20),
                   suffixIcon: IconButton(
                     onPressed: () {
@@ -158,10 +159,10 @@ class _SearchPageState extends State<SearchPage> {
               child: Wrap(
                 spacing: 8,
                 children: [
-                  PaperPill(label: '关键词', selected: !_semanticMode, onTap: () => _switchMode(false)),
-                  PaperPill(label: '语义检索', icon: Icons.auto_awesome_outlined, selected: _semanticMode, onTap: () => _switchMode(true)),
-                  PaperPill(label: '语索引管理', icon: Icons.tune, onTap: () => context.push('/semantic')),
-                  PaperPill(label: '标签管理', icon: Icons.sell_outlined, onTap: () => context.push('/tags')),
+                  PaperPill(label: AppStrings.of(context).tr('关键词'), selected: !_semanticMode, onTap: () => _switchMode(false)),
+                  PaperPill(label: AppStrings.of(context).tr('语义检索'), icon: Icons.auto_awesome_outlined, selected: _semanticMode, onTap: () => _switchMode(true)),
+                  PaperPill(label: AppStrings.of(context).tr('语索引管理'), icon: Icons.tune, onTap: () => context.push('/semantic')),
+                  PaperPill(label: AppStrings.of(context).tr('标签管理'), icon: Icons.sell_outlined, onTap: () => context.push('/tags')),
                 ],
               ),
             ),
@@ -175,7 +176,7 @@ class _SearchPageState extends State<SearchPage> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            for (final tag in ['餐饮', '房租', '日常'])
+                            for (final tag in [AppStrings.of(context).tr('餐饮'), AppStrings.of(context).tr('房租'), AppStrings.of(context).tr('日常')])
                               PaperPill(label: tag, onTap: () {
                                 _ctrl.text = tag;
                                 _run(tag);
@@ -187,8 +188,8 @@ class _SearchPageState extends State<SearchPage> {
                           color: t.colors.accentSoft,
                           child: Text(
                             _semanticMode
-                                ? '语义检索：BGE-small-zh-v1.5 端侧编码（内置模型），按语义相似度召回账目/待办/日记片段；无需精确关键词。'
-                                : '关键词搜索：按备注、分类、标签、金额、待办标题、日记正文匹配。',
+                                ? AppStrings.of(context).tr('语义检索：BGE-small-zh-v1.5 端侧编码（内置模型），按语义相似度召回账目/待办/日记片段；无需精确关键词。')
+                                : AppStrings.of(context).tr('关键词搜索：按备注、分类、标签、金额、待办标题、日记正文匹配。'),
                             style: TextStyle(fontSize: 12, color: t.colors.accentStrong),
                           ),
                         ),
@@ -212,13 +213,13 @@ class _SearchPageState extends State<SearchPage> {
         }
         final r = snap.data!;
         if (r.txns.isEmpty && r.todos.isEmpty && r.journals.isEmpty && r.diets.isEmpty && r.exercises.isEmpty) {
-          return const EmptyState(title: '没有找到', hint: '试试换个关键词', icon: Icons.search_off);
+          return EmptyState(title: AppStrings.of(context).tr('没有找到'), hint: AppStrings.of(context).tr('试试换个关键词'), icon: Icons.search_off);
         }
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
           children: [
             if (r.txns.isNotEmpty) ...[
-              Text('记账', style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
+              Text(AppStrings.of(context).tr('记账'), style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               for (final x in r.txns)
                 PaperCard(
@@ -231,7 +232,7 @@ class _SearchPageState extends State<SearchPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(x.note ?? '未分类', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                            Text(x.note ?? AppStrings.of(context).tr('未分类'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                             Text('${x.localDate} · ${TagService.decode(x.tagsJson).map((e) => '#$e').join(' ')}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                           ],
                         ),
@@ -243,7 +244,7 @@ class _SearchPageState extends State<SearchPage> {
               const SizedBox(height: 8),
             ],
             if (r.todos.isNotEmpty) ...[
-              Text('待办', style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
+              Text(AppStrings.of(context).tr('待办'), style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               for (final x in r.todos)
                 PaperCard(
@@ -261,7 +262,7 @@ class _SearchPageState extends State<SearchPage> {
               const SizedBox(height: 8),
             ],
             if (r.journals.isNotEmpty) ...[
-              Text('日记', style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
+              Text(AppStrings.of(context).tr('日记'), style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               for (final x in r.journals)
                 PaperCard(
@@ -287,7 +288,7 @@ class _SearchPageState extends State<SearchPage> {
               const SizedBox(height: 8),
             ],
             if (r.diets.isNotEmpty) ...[
-              Text('饮食', style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
+              Text(AppStrings.of(context).tr('饮食'), style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               for (final x in r.diets)
                 PaperCard(
@@ -313,7 +314,7 @@ class _SearchPageState extends State<SearchPage> {
               const SizedBox(height: 8),
             ],
             if (r.exercises.isNotEmpty) ...[
-              Text('运动', style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
+              Text(AppStrings.of(context).tr('运动'), style: TextStyle(fontSize: 12, color: t.colors.hint, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               for (final x in r.exercises)
                 PaperCard(
@@ -353,16 +354,16 @@ class _SearchPageState extends State<SearchPage> {
         }
         if (snap.hasError) {
           return EmptyState(
-            title: '语义检索不可用',
-            hint: '请确认内置模型已打包且在真机运行，或先在“语义索引”页重建索引。错误：${snap.error}',
+            title: AppStrings.of(context).tr('语义检索不可用'),
+            hint: '${AppStrings.of(context).tr('请确认内置模型已打包且在真机运行，或先在“语义索引”页重建索引。错误：')}${snap.error}',
             icon: Icons.error_outline,
           );
         }
         final hits = snap.data ?? const <SemanticHit>[];
         if (hits.isEmpty) {
-          return const EmptyState(
-            title: '没有找到语义相关记录',
-            hint: '试试换个说法，或先到“语义索引”重建索引',
+          return EmptyState(
+            title: AppStrings.of(context).tr('没有找到语义相关记录'),
+            hint: AppStrings.of(context).tr('试试换个说法，或先到“语义索引”重建索引'),
             icon: Icons.search_off,
           );
         }
@@ -373,12 +374,12 @@ class _SearchPageState extends State<SearchPage> {
           itemBuilder: (context, i) {
             final h = hits[i];
             final label = switch (h.entityType) {
-              'transaction' => '账目',
-              'todo' => '待办',
-              'journal' => '日记',
-              'diet' => '饮食',
-              'exercise' => '运动',
-              _ => '记录',
+              'transaction' => AppStrings.of(context).tr('账目'),
+              'todo' => AppStrings.of(context).tr('待办'),
+              'journal' => AppStrings.of(context).tr('日记'),
+              'diet' => AppStrings.of(context).tr('饮食'),
+              'exercise' => AppStrings.of(context).tr('运动'),
+              _ => AppStrings.of(context).tr('记录'),
             };
             return PaperCard(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
