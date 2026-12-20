@@ -263,9 +263,9 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                             children: [
                               Text(AppStrings.of(context).tr('用量统计（本机累计，费用为本地估算）'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                               const SizedBox(height: 6),
-                              Text('调用 ${_usage.requests} 次 · Prompt tokens ${_usage.promptTokens} · Completion tokens ${_usage.completionTokens} · 总计 ${_usage.totalTokens}', style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.hint)),
+                              Text('${AppStrings.of(context).tr('调用 ')}${_usage.requests}${AppStrings.of(context).tr(' 次 · Prompt tokens ')}${_usage.promptTokens}${AppStrings.of(context).tr(' · Completion tokens ')}${_usage.completionTokens}${AppStrings.of(context).tr(' · 总计 ')}${_usage.totalTokens}', style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.hint)),
                               const SizedBox(height: 4),
-                              Text('估算费用：${formatAiCostYuan(_estimatedUsageCost())}（按页面单价本地估算，实际以服务商账单为准）', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                              Text('${AppStrings.of(context).tr('估算费用：')}${formatAiCostYuan(_estimatedUsageCost())}${AppStrings.of(context).tr('（按页面单价本地估算，实际以服务商账单为准）')}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               Align(
                                 alignment: Alignment.centerRight,
                                 child: TextButton(onPressed: _clearUsage, child: Text(AppStrings.of(context).tr('清空用量统计'), style: const TextStyle(fontSize: 12))),

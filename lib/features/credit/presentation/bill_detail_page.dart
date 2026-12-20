@@ -143,7 +143,7 @@ class _BillDetailPageState extends State<BillDetailPage> {
       s.notifyChanged();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('还款已记录（转账，不计收支）'))));
     } catch (e) {
-      final msg = e is FormatException ? '还款金额无效：${e.message}' : '$e';
+      final msg = e is FormatException ? '${AppStrings.of(context).tr('还款金额无效：')}${e.message}' : '$e';
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     }
   }
@@ -160,7 +160,7 @@ class _BillDetailPageState extends State<BillDetailPage> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(AppStrings.of(context).tr('删除')),
           ),
         ],
       ),

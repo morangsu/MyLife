@@ -456,7 +456,7 @@ class _AiChatPageState extends State<AiChatPage> {
               if (e.usage != null) ...[
                 const SizedBox(height: 4),
                 Text(
-                  '用量 ${e.usage!.totalTokens} tokens · 估算 ${formatAiCostYuan(estimateAiCostYuan(promptTokens: e.usage!.promptTokens, completionTokens: e.usage!.completionTokens, inputPricePerMillion: _aiConfig.inputPricePerMillion, outputPricePerMillion: _aiConfig.outputPricePerMillion))}',
+                  '${AppStrings.of(context).tr('用量 ')}${e.usage!.totalTokens}${AppStrings.of(context).tr(' tokens · 估算 ')}${formatAiCostYuan(estimateAiCostYuan(promptTokens: e.usage!.promptTokens, completionTokens: e.usage!.completionTokens, inputPricePerMillion: _aiConfig.inputPricePerMillion, outputPricePerMillion: _aiConfig.outputPricePerMillion))}',
                   style: TextStyle(fontSize: 11, color: t.colors.hint),
                 ),
               ],
@@ -468,7 +468,7 @@ class _AiChatPageState extends State<AiChatPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('AI 想要执行 ${e.pending.length} 项写入（二次确认已开启）', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.accentStrong)),
+                      Text('${AppStrings.of(context).tr('AI 想要执行 ')}${e.pending.length}${AppStrings.of(context).tr(' 项写入（二次确认已开启）')}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.accentStrong)),
                       const SizedBox(height: 4),
                       for (final c in e.pending) Text('· ${c.tool}', style: TextStyle(fontSize: 12, color: t.colors.text2)),
                       const SizedBox(height: 6),

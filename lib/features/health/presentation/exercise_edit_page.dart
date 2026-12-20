@@ -241,7 +241,7 @@ class _ExerciseEditPageState extends State<ExerciseEditPage> {
                         ),
                         FormFieldBox(
                           label: AppStrings.of(context).tr('MET（可空；内置预设自动填入）'),
-                          hint: '估算消耗 = MET × 体重(${_fmt(_weightKg)}kg) × 时长(小时)，可在健康设置修改体重',
+                          hint: '${AppStrings.of(context).tr('估算消耗 = MET × 体重(')}${_fmt(_weightKg)}${AppStrings.of(context).tr('kg) × 时长(小时)，可在健康设置修改体重')}',
                           child: TextField(controller: _metCtrl, keyboardType: numType, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如 8.0')), onChanged: (_) => _recalcKcal()),
                         ),
                         FormFieldBox(

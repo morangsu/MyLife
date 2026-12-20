@@ -41,7 +41,7 @@ class _PdfPreviewDialogState extends State<PdfPreviewDialog> {
       }
       await _load(0);
     } catch (e) {
-      if (mounted) setState(() { _loading = false; _error = 'PDF 打开失败：$e'; });
+      if (mounted) setState(() { _loading = false; _error = '${AppStrings.of(context).tr('PDF 打开失败：')}$e'; });
     }
   }
 
@@ -54,7 +54,7 @@ class _PdfPreviewDialogState extends State<PdfPreviewDialog> {
       if (!mounted) return;
       setState(() { _bytes = bytes; _page = page; _loading = false; });
     } catch (e) {
-      if (mounted) setState(() { _loading = false; _error = '第 ${page + 1} 页渲染失败：$e'; });
+      if (mounted) setState(() { _loading = false; _error = '${AppStrings.of(context).tr('第 ')}${page + 1}${AppStrings.of(context).tr(' 页渲染失败：')}$e'; });
     }
   }
 

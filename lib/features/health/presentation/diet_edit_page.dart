@@ -400,8 +400,8 @@ class _FoodPickerSheetState extends State<_FoodPickerSheet> {
                           itemBuilder: (context, i) {
                             final f = list[i];
                             final meta = f.hasNutrition
-                                ? '${f.category} · 每100g ${f.kcalPer100g == null ? '—' : _fmt(f.kcalPer100g!)} 千卡${f.servingLabel != null && f.servingGrams != null ? ' · ${f.servingLabel}约${_fmt(f.servingGrams!)}g' : ''}'
-                                : '${f.category} · 未填营养值';
+                                ? '${f.category}${AppStrings.of(context).tr(' · 每100g ')}${f.kcalPer100g == null ? '—' : _fmt(f.kcalPer100g!)}${AppStrings.of(context).tr(' 千卡')}${f.servingLabel != null && f.servingGrams != null ? '${AppStrings.of(context).tr(' · ')}${f.servingLabel}${AppStrings.of(context).tr('约')}${_fmt(f.servingGrams!)}g' : ''}'
+                                : '${f.category}${AppStrings.of(context).tr(' · 未填营养值')}';
                             return InkWell(
                               onTap: () => Navigator.pop(context, f),
                               child: Padding(

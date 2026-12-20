@@ -96,7 +96,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
           context: context,
           builder: (ctx) => AlertDialog(
             title: Text(AppStrings.of(context).tr('文件较大')),
-            content: Text('该文件约 ${(bytes.length / 1024 / 1024).toStringAsFixed(1)} MB，加密同步与打开可能需要较长时间，仍要添加？'),
+            content: Text('${AppStrings.of(context).tr('该文件约 ')}${(bytes.length / 1024 / 1024).toStringAsFixed(1)}${AppStrings.of(context).tr(' MB，加密同步与打开可能需要较长时间，仍要添加？')}'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
               FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('仍要添加'))),
@@ -258,7 +258,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
       var rendered = 0;
       for (var page = 0; page < limit; page++) {
         if (_ocrCancel) throw StateError(AppStrings.of(context).tr('已取消识别'));
-        if (mounted) setState(() => _ocrProgress = '正在识别第 ${page + 1}/$limit 页…');
+        if (mounted) setState(() => _ocrProgress = '${AppStrings.of(context).tr('正在识别第 ')}${page + 1}/$limit${AppStrings.of(context).tr(' 页…')}');
         final png = await renderer.renderPage(pdfPath, page: page, scale: 1.8);
         if (png.isEmpty) continue;
         rendered++;
@@ -270,7 +270,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
         collectConfidence(res);
         final pageText = res.text.trim();
         if (pageText.isNotEmpty) {
-          texts.add(limit > 1 ? '—— 第 ${page + 1} 页 ——\n$pageText' : pageText);
+          texts.add(limit > 1 ? '${AppStrings.of(context).tr('—— 第 ')}${page + 1}${AppStrings.of(context).tr(' 页 ——')}\n$pageText' : pageText);
         }
         final partial = DocumentFieldParser.parse(widget.ownerType, texts.join('\n'));
         if (_fieldsComplete(widget.ownerType, partial)) break;
@@ -361,7 +361,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(AppStrings.of(context).tr('删除附件？')),
-        content: Text('将从本机移除「${a.fileName}」，并通过同步删除其它设备上的同一附件。'),
+        content: Text('${AppStrings.of(context).tr('将从本机移除「')}${a.fileName}${AppStrings.of(context).tr('」，并通过同步删除其它设备上的同一附件。')}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('删除'))),
@@ -461,7 +461,7 @@ class _OcrResultDialog extends StatelessWidget {
     final lines = fields.linesFor(ownerType);
     final cs = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: Text('识别结果 · $fileName', maxLines: 2, overflow: TextOverflow.ellipsis),
+      title: Text('${AppStrings.of(context).tr('识别结果 · ')}$fileName', maxLines: 2, overflow: TextOverflow.ellipsis),
       content: SizedBox(
         width: double.maxFinite,
         child: SingleChildScrollView(
@@ -476,7 +476,7 @@ class _OcrResultDialog extends StatelessWidget {
               ],
               if (confidence != null) ...[
                 Text(
-                  confidence! < 0.8 ? '识别置信度较低（${(confidence! * 100).round()}%），请重点核对字段' : '识别平均置信度：${(confidence! * 100).round()}%',
+                  confidence! < 0.8 ? '${AppStrings.of(context).tr('识别置信度较低（')}${(confidence! * 100).round()}${AppStrings.of(context).tr('%），请重点核对字段')}' : '${AppStrings.of(context).tr('识别平均置信度：')}${(confidence! * 100).round()}%',
                   style: TextStyle(fontSize: 12, color: confidence! < 0.8 ? cs.error : cs.onSurfaceVariant),
                 ),
                 const SizedBox(height: 6),
