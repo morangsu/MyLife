@@ -102,6 +102,10 @@ flutter build apk --debug --target-platform android-arm64
   - **真机点击级验证（补齐）**：在 Android 13 arm64 手机上实际完成：设置→发票管理→附件添加→系统文件选择器（DocumentsUI）选择中文发票 PDF→加密保存为 `attach_<sha>.pdf`→应用内 PDF 预览（渲染中文页面、1/1 页码、关闭后临时预览文件删除）→PDF「识别」（OCR 正确识别发票号码 87654321/销售方/购买方/税额）→「应用识别字段」成功后发票卡片与数据库字段更新；测试期间发现并修复 Android 原生 `pdf_render` 通道路径校验未包含 `app_flutter` 导致预览报 bad_args 的真实 bug（已重新构建安装）；WorkManager 两个周期任务已注册到系统并强制运行成功（`cmd jobscheduler run -f`，无错误；15 分钟自然周期未等待）；测试数据为临时注入，完成后已用备份恢复手机原数据并清理测试附件/PDF。
   - **手机 UI 真实云账号同步验证（WebDAV/坚果云）**：通过 adb 在手机云同步页开启开关并用 `input text` 输入 WebDAV 地址/远端路径/用户名/密码→保存配置→点击「立即同步增量」：界面显示“上次同步：2026-12-20 01:24（上传 1 条）”，远端真实出现 `base-1.bin`/`manifest.bin`/`media-index.bin`/`media/`；随后点击「上传加密备份」：远端出现 v3 加密全量 `latest.backup`（53,366 字节）并重建 generation 2（`base-2.bin`，旧 `base-1.bin` 经真实 WebDAV DELETE 清理成功）。测试完成后已清除手机端测试云配置/WebDAV 密码（保留原有同步密钥与媒体密钥）、清理数据库 `sync_items` 与 `app_settings` 的 `sync.%` 元数据，确认云同步页恢复“未开启”且用户数据行数不变（3 流水/1 发票/1 附件）。远端测试目录 `mylife-ui-20261220` 的 `latest.backup` 与 `.d` 内容均已经 WebDAV 删除，但坚果云 WebDAV 对顶层空目录 DELETE 返回 403，空目录留在坚果云根目录（连同之前的 `mylife-e2e-20261219163514` 空目录），需网页端手动删除。
   - **尚需人工/外部验证项**：WorkManager 15 分钟自然周期触发未实际等待；手机端 UI 仅实际验证 WebDAV（GitHub/Gitee 的 UI 表单与保存逻辑共用同一路径，真实双设备 E2E 已在主机侧覆盖）；备份为明文 zip 时附件文件也会以明文随包（与数据库明文导出同等级），加密 `.backup`/云同步仍为密文；PDF OCR 仅本地规则，扫描件复杂排版准确率未系统评估。
+**健康饮食/运动编辑页文案迁移（Round 64）**：
+  - 将 `diet_edit_page.dart`、`exercise_edit_page.dart` 的标题、表单标签/提示、食物选择器、空状态、删除确认、保存/删除按钮等主要可见文案迁移到 `AppStrings.tr`，`app_strings.dart` 补充英文映射（含运动名称/时长/消耗/距离等）。
+  - 食物库页 `food_library_page.dart`、记账交易编辑/详情页、订阅/保险/发票/OCR/云同步/备份及设置子页仍待继续迁移。
+  - **验证**：`dart analyze lib test tool` **0 error / 0 warning**（91 条 info lint）；全量 `flutter test --no-pub` **305/305 通过**；release arm64 APK 重建并安装到 vivo 真机成功，APK 大小 **102,282,487 B**。
 **预算页文案迁移（Round 63）**：
   - 将 `budgets_page.dart` 的新增/编辑预算弹窗、月份/分类选择、上限表单、空状态、历史对比、状态徽章与删除/刷新等主要可见文案迁移到 `AppStrings.tr`，`app_strings.dart` 补充英文映射。
   - 记账模块中记账首页、分类页、报表页、预算页文案已迁移；支出/收入编辑页与详情页仍待迁移。

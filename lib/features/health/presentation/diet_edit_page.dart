@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/tags/tag_service.dart';
 import '../../../core/theme/tokens.dart';
@@ -91,7 +92,7 @@ class _DietEditPageState extends State<DietEditPage> {
       _noteCtrl.text = log.note ?? '';
       _tagsCtrl.text = TagService.decode(log.tagsJson).join(', ');
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('记录不存在')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('记录不存在'))));
     }
     setState(() => _loading = false);
   }
@@ -149,15 +150,15 @@ class _DietEditPageState extends State<DietEditPage> {
     final s = _s!;
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('食物名称不能为空')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('食物名称不能为空'))));
       return;
     }
     try {
-      final amount = _optDouble(_amountCtrl, '份量');
-      final kcal = _optDouble(_kcalCtrl, '热量');
-      final protein = _optDouble(_proteinCtrl, '蛋白质');
-      final carbs = _optDouble(_carbsCtrl, '碳水');
-      final fat = _optDouble(_fatCtrl, '脂肪');
+      final amount = _optDouble(_amountCtrl, AppStrings.of(context).tr('份量'));
+      final kcal = _optDouble(_kcalCtrl, AppStrings.of(context).tr('热量'));
+      final protein = _optDouble(_proteinCtrl, AppStrings.of(context).tr('蛋白质'));
+      final carbs = _optDouble(_carbsCtrl, AppStrings.of(context).tr('碳水'));
+      final fat = _optDouble(_fatCtrl, AppStrings.of(context).tr('脂肪'));
       final tags = _tagsCtrl.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
       final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
       setState(() => _saving = true);
@@ -206,11 +207,11 @@ class _DietEditPageState extends State<DietEditPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除饮食记录？'),
-        content: const Text('记录将进入回收站，可在回收站恢复。'),
+        title: Text(AppStrings.of(context).tr('删除饮食记录？')),
+        content: Text(AppStrings.of(context).tr('记录将进入回收站，可在回收站恢复。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('删除')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('删除'))),
         ],
       ),
     );
@@ -230,27 +231,27 @@ class _DietEditPageState extends State<DietEditPage> {
       body: SafeArea(
         child: Column(
           children: [
-            PageHeader(title: widget.id == null ? '记录饮食' : '编辑饮食', subtitle: '本地估算参考', showBack: true),
+            PageHeader(title: widget.id == null ? AppStrings.of(context).tr('记录饮食') : AppStrings.of(context).tr('编辑饮食'), subtitle: AppStrings.of(context).tr('本地估算参考'), showBack: true),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : PageBody(
                       children: [
                         FormFieldBox(
-                          label: '日期',
+                          label: AppStrings.of(context).tr('日期'),
                           child: PaperCard(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             child: Row(
                               children: [
-                                IconButton(onPressed: () => _jumpDate(-1), icon: const Icon(Icons.chevron_left), tooltip: '前一天'),
+                                IconButton(onPressed: () => _jumpDate(-1), icon: const Icon(Icons.chevron_left), tooltip: AppStrings.of(context).tr('前一天')),
                                 Expanded(child: Center(child: Text(_date, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)))),
-                                IconButton(onPressed: () => _jumpDate(1), icon: const Icon(Icons.chevron_right), tooltip: '后一天'),
+                                IconButton(onPressed: () => _jumpDate(1), icon: const Icon(Icons.chevron_right), tooltip: AppStrings.of(context).tr('后一天')),
                               ],
                             ),
                           ),
                         ),
                         FormFieldBox(
-                          label: '餐次',
+                          label: AppStrings.of(context).tr('餐次'),
                           child: Wrap(
                             spacing: 8,
                             runSpacing: 8,
@@ -261,8 +262,8 @@ class _DietEditPageState extends State<DietEditPage> {
                           ),
                         ),
                         FormFieldBox(
-                          label: '从本地食物库选择（可选）',
-                          hint: selected == null ? '内置常见食物 + 自定义食物，不联网' : '每100g：${selected.kcalPer100g == null ? '—' : _fmt(selected.kcalPer100g!)} 千卡 · 蛋白 ${selected.proteinPer100g == null ? '—' : _fmt(selected.proteinPer100g!)}g · 碳水 ${selected.carbsPer100g == null ? '—' : _fmt(selected.carbsPer100g!)}g · 脂肪 ${selected.fatPer100g == null ? '—' : _fmt(selected.fatPer100g!)}g',
+                          label: AppStrings.of(context).tr('从本地食物库选择（可选）'),
+                          hint: selected == null ? AppStrings.of(context).tr('内置常见食物 + 自定义食物，不联网') : '每100g：${selected.kcalPer100g == null ? '—' : _fmt(selected.kcalPer100g!)} 千卡 · 蛋白 ${selected.proteinPer100g == null ? '—' : _fmt(selected.proteinPer100g!)}g · 碳水 ${selected.carbsPer100g == null ? '—' : _fmt(selected.carbsPer100g!)}g · 脂肪 ${selected.fatPer100g == null ? '—' : _fmt(selected.fatPer100g!)}g',
                           child: PaperCard(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                             onTap: _pickFood,
@@ -270,52 +271,52 @@ class _DietEditPageState extends State<DietEditPage> {
                               children: [
                                 Icon(Icons.search, size: 17, color: t.colors.text3),
                                 const SizedBox(width: 8),
-                                Expanded(child: Text(selected?.name ?? '搜索并选择食物', style: TextStyle(fontSize: 13.5, color: selected == null ? t.colors.hint : t.colors.text))),
+                                Expanded(child: Text(selected?.name ?? AppStrings.of(context).tr('搜索并选择食物'), style: TextStyle(fontSize: 13.5, color: selected == null ? t.colors.hint : t.colors.text))),
                                 Icon(Icons.chevron_right, size: 18, color: t.colors.text3),
                               ],
                             ),
                           ),
                         ),
                         FormFieldBox(
-                          label: '食物名称',
-                          child: TextField(controller: _nameCtrl, decoration: const InputDecoration(hintText: '例如：米饭（熟）'), onChanged: (_) => _selected = null),
+                          label: AppStrings.of(context).tr('食物名称'),
+                          child: TextField(controller: _nameCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如：米饭（熟）')), onChanged: (_) => _selected = null),
                         ),
                         FormFieldBox(
-                          label: '份量（克，可空）',
-                          hint: '选择食物后按份量自动估算营养；也可手动填写',
-                          child: TextField(controller: _amountCtrl, keyboardType: numType, decoration: const InputDecoration(hintText: '例如 150'), onChanged: _onAmountChanged),
+                          label: AppStrings.of(context).tr('份量（克，可空）'),
+                          hint: AppStrings.of(context).tr('选择食物后按份量自动估算营养；也可手动填写'),
+                          child: TextField(controller: _amountCtrl, keyboardType: numType, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如 150')), onChanged: _onAmountChanged),
                         ),
                         FormFieldBox(
-                          label: '热量（千卡，可空）',
-                          child: TextField(controller: _kcalCtrl, keyboardType: numType, decoration: const InputDecoration(hintText: '例如 174')),
+                          label: AppStrings.of(context).tr('热量（千卡，可空）'),
+                          child: TextField(controller: _kcalCtrl, keyboardType: numType, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如 174'))),
                         ),
                         FormFieldBox(
-                          label: '蛋白质（g，可空）',
-                          child: TextField(controller: _proteinCtrl, keyboardType: numType, decoration: const InputDecoration(hintText: '例如 4'),
+                          label: AppStrings.of(context).tr('蛋白质（g，可空）'),
+                          child: TextField(controller: _proteinCtrl, keyboardType: numType, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如 4')),
                           ),
                         ),
                         FormFieldBox(
-                          label: '碳水（g，可空）',
-                          child: TextField(controller: _carbsCtrl, keyboardType: numType, decoration: const InputDecoration(hintText: '例如 39'),
+                          label: AppStrings.of(context).tr('碳水（g，可空）'),
+                          child: TextField(controller: _carbsCtrl, keyboardType: numType, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如 39')),
                           ),
                         ),
                         FormFieldBox(
-                          label: '脂肪（g，可空）',
-                          child: TextField(controller: _fatCtrl, keyboardType: numType, decoration: const InputDecoration(hintText: '例如 0.5'),
+                          label: AppStrings.of(context).tr('脂肪（g，可空）'),
+                          child: TextField(controller: _fatCtrl, keyboardType: numType, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如 0.5')),
                           ),
                         ),
                         FormFieldBox(
-                          label: '备注（可空）',
-                          child: TextField(controller: _noteCtrl, decoration: const InputDecoration(hintText: '例如：食堂午饭')),
+                          label: AppStrings.of(context).tr('备注（可空）'),
+                          child: TextField(controller: _noteCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如：食堂午饭'))),
                         ),
                         FormFieldBox(
-                          label: '标签（逗号分隔）',
-                          child: TextField(controller: _tagsCtrl, decoration: const InputDecoration(hintText: '饮食, 外食')),
+                          label: AppStrings.of(context).tr('标签（逗号分隔）'),
+                          child: TextField(controller: _tagsCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('饮食, 外食'))),
                         ),
-                        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? '保存中…' : '保存')),
+                        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? AppStrings.of(context).tr('保存中…') : AppStrings.of(context).tr('保存'))),
                         if (widget.id != null) ...[
                           const SizedBox(height: 8),
-                          TextButton(onPressed: _delete, child: Text('删除记录', style: TextStyle(color: t.colors.danger))),
+                          TextButton(onPressed: _delete, child: Text(AppStrings.of(context).tr('删除记录'), style: TextStyle(color: t.colors.danger))),
                         ],
                       ],
                     ),
@@ -374,9 +375,9 @@ class _FoodPickerSheetState extends State<_FoodPickerSheet> {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
               child: Row(
                 children: [
-                  Text('选择食物', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: t.colors.text)),
+                  Text(AppStrings.of(context).tr('选择食物'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: t.colors.text)),
                   const Spacer(),
-                  TextButton(onPressed: () => context.push('/health/foods'), child: const Text('管理食物库')),
+                  TextButton(onPressed: () => context.push('/health/foods'), child: Text(AppStrings.of(context).tr('管理食物库'))),
                 ],
               ),
             ),
@@ -385,14 +386,14 @@ class _FoodPickerSheetState extends State<_FoodPickerSheet> {
               child: TextField(
                 controller: _ctrl,
                 onChanged: (v) => setState(() => _q = v),
-                decoration: const InputDecoration(hintText: '搜索食物名称/分类', prefixIcon: Icon(Icons.search, size: 18)),
+                decoration: InputDecoration(hintText: AppStrings.of(context).tr('搜索食物名称/分类'), prefixIcon: Icon(Icons.search, size: 18)),
               ),
             ),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : list.isEmpty
-                      ? const EmptyState(title: '没有匹配的食物', hint: '可在「管理食物库」添加自定义食物', icon: Icons.search_off,)
+                      ? EmptyState(title: AppStrings.of(context).tr('没有匹配的食物'), hint: AppStrings.of(context).tr('可在「管理食物库」添加自定义食物'), icon: Icons.search_off,)
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                           itemCount: list.length,
@@ -417,7 +418,7 @@ class _FoodPickerSheetState extends State<_FoodPickerSheet> {
                                         ],
                                       ),
                                     ),
-                                    if (f.builtin) const PaperBadge(label: '内置') else const PaperBadge(label: '自定义'),
+                                    if (f.builtin) PaperBadge(label: AppStrings.of(context).tr('内置')) else PaperBadge(label: AppStrings.of(context).tr('自定义')),
                                   ],
                                 ),
                               ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/tags/tag_service.dart';
 import '../../../core/theme/tokens.dart';
@@ -121,18 +122,18 @@ class _ExerciseEditPageState extends State<ExerciseEditPage> {
     final s = _s!;
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('运动名称不能为空')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('运动名称不能为空'))));
       return;
     }
     final dur = int.tryParse(_durCtrl.text.trim());
     if (dur == null || dur <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('运动时长请输入大于 0 的整数分钟')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('运动时长请输入大于 0 的整数分钟'))));
       return;
     }
     try {
       final met = _optDouble(_metCtrl, 'MET');
-      final kcal = _optDouble(_kcalCtrl, '消耗热量');
-      final dist = _optDouble(_distCtrl, '距离');
+      final kcal = _optDouble(_kcalCtrl, AppStrings.of(context).tr('消耗热量'));
+      final dist = _optDouble(_distCtrl, AppStrings.of(context).tr('距离'));
       final tags = _tagsCtrl.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
       final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
       setState(() => _saving = true);
@@ -177,11 +178,11 @@ class _ExerciseEditPageState extends State<ExerciseEditPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除运动记录？'),
-        content: const Text('记录将进入回收站，可在回收站恢复。'),
+        title: Text(AppStrings.of(context).tr('删除运动记录？')),
+        content: Text(AppStrings.of(context).tr('记录将进入回收站，可在回收站恢复。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('删除')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('删除'))),
         ],
       ),
     );
@@ -200,27 +201,27 @@ class _ExerciseEditPageState extends State<ExerciseEditPage> {
       body: SafeArea(
         child: Column(
           children: [
-            PageHeader(title: widget.id == null ? '记录运动' : '编辑运动', subtitle: '本地估算参考', showBack: true),
+            PageHeader(title: widget.id == null ? AppStrings.of(context).tr('记录运动') : AppStrings.of(context).tr('编辑运动'), subtitle: AppStrings.of(context).tr('本地估算参考'), showBack: true),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : PageBody(
                       children: [
                         FormFieldBox(
-                          label: '日期',
+                          label: AppStrings.of(context).tr('日期'),
                           child: PaperCard(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             child: Row(
                               children: [
-                                IconButton(onPressed: () => _jumpDate(-1), icon: const Icon(Icons.chevron_left), tooltip: '前一天'),
+                                IconButton(onPressed: () => _jumpDate(-1), icon: const Icon(Icons.chevron_left), tooltip: AppStrings.of(context).tr('前一天')),
                                 Expanded(child: Center(child: Text(_date, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)))),
-                                IconButton(onPressed: () => _jumpDate(1), icon: const Icon(Icons.chevron_right), tooltip: '后一天'),
+                                IconButton(onPressed: () => _jumpDate(1), icon: const Icon(Icons.chevron_right), tooltip: AppStrings.of(context).tr('后一天')),
                               ],
                             ),
                           ),
                         ),
                         FormFieldBox(
-                          label: '常见运动（点击自动填入 MET）',
+                          label: AppStrings.of(context).tr('常见运动（点击自动填入 MET）'),
                           child: Wrap(
                             spacing: 8,
                             runSpacing: 8,
@@ -231,38 +232,38 @@ class _ExerciseEditPageState extends State<ExerciseEditPage> {
                           ),
                         ),
                         FormFieldBox(
-                          label: '运动名称',
-                          child: TextField(controller: _nameCtrl, decoration: const InputDecoration(hintText: '例如：跑步'), onChanged: (_) => setState(() => _preset = null)),
+                          label: AppStrings.of(context).tr('运动名称'),
+                          child: TextField(controller: _nameCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如：跑步')), onChanged: (_) => setState(() => _preset = null)),
                         ),
                         FormFieldBox(
-                          label: '时长（分钟）',
+                          label: AppStrings.of(context).tr('时长（分钟）'),
                           child: TextField(controller: _durCtrl, keyboardType: numType, decoration: const InputDecoration(hintText: '30'), onChanged: (_) => _recalcKcal()),
                         ),
                         FormFieldBox(
-                          label: 'MET（可空；内置预设自动填入）',
+                          label: AppStrings.of(context).tr('MET（可空；内置预设自动填入）'),
                           hint: '估算消耗 = MET × 体重(${_fmt(_weightKg)}kg) × 时长(小时)，可在健康设置修改体重',
-                          child: TextField(controller: _metCtrl, keyboardType: numType, decoration: const InputDecoration(hintText: '例如 8.0'), onChanged: (_) => _recalcKcal()),
+                          child: TextField(controller: _metCtrl, keyboardType: numType, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如 8.0')), onChanged: (_) => _recalcKcal()),
                         ),
                         FormFieldBox(
-                          label: '估算消耗（千卡，可手动修改）',
-                          child: TextField(controller: _kcalCtrl, keyboardType: numType, decoration: const InputDecoration(hintText: '例如 240')),
+                          label: AppStrings.of(context).tr('估算消耗（千卡，可手动修改）'),
+                          child: TextField(controller: _kcalCtrl, keyboardType: numType, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如 240'))),
                         ),
                         FormFieldBox(
-                          label: '距离（公里，可空）',
-                          child: TextField(controller: _distCtrl, keyboardType: numType, decoration: const InputDecoration(hintText: '例如 5.0')),
+                          label: AppStrings.of(context).tr('距离（公里，可空）'),
+                          child: TextField(controller: _distCtrl, keyboardType: numType, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如 5.0'))),
                         ),
                         FormFieldBox(
-                          label: '备注（可空）',
-                          child: TextField(controller: _noteCtrl, decoration: const InputDecoration(hintText: '例如：夜跑，感觉不错')),
+                          label: AppStrings.of(context).tr('备注（可空）'),
+                          child: TextField(controller: _noteCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如：夜跑，感觉不错'))),
                         ),
                         FormFieldBox(
-                          label: '标签（逗号分隔）',
-                          child: TextField(controller: _tagsCtrl, decoration: const InputDecoration(hintText: '运动, 夜跑')),
+                          label: AppStrings.of(context).tr('标签（逗号分隔）'),
+                          child: TextField(controller: _tagsCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('运动, 夜跑'))),
                         ),
-                        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? '保存中…' : '保存')),
+                        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? AppStrings.of(context).tr('保存中…') : AppStrings.of(context).tr('保存'))),
                         if (widget.id != null) ...[
                           const SizedBox(height: 8),
-                          TextButton(onPressed: _delete, child: Text('删除记录', style: TextStyle(color: t.colors.danger))),
+                          TextButton(onPressed: _delete, child: Text(AppStrings.of(context).tr('删除记录'), style: TextStyle(color: t.colors.danger))),
                         ],
                       ],
                     ),
