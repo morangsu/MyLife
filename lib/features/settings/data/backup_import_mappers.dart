@@ -216,3 +216,36 @@ for (final j in rows('sync_state')) {
       ));
 }
 }
+
+/// 备份导入：预算与预算提醒阶段（categoryId 按映射重写）。
+Future<void> importBudgetsPhase(AppDatabase db, List<Map<String, dynamic>> Function(String) rows, Map<int, int> catMap) async {
+for (final j in rows('budgets')) {
+  final oldCat = j['categoryId'] as int? ?? 0;
+  final cat = oldCat == 0 ? 0 : (catMap[oldCat] ?? 0);
+  await db.into(db.budgets).insert(BudgetsCompanion.insert(
+        month: j['month'] as String,
+        categoryId: Value(cat),
+        limitCents: j['limitCents'] as int,
+        createdAt: j['createdAt'] as int,
+        updatedAt: j['updatedAt'] as int,
+      ));
+}
+for (final j in rows('budget_alerts')) {
+  final oldCat = j['categoryId'] as int? ?? 0;
+  final cat = oldCat == 0 ? 0 : (catMap[oldCat] ?? 0);
+  await db.into(db.budgetAlerts).insert(BudgetAlertsCompanion.insert(
+        month: j['month'] as String,
+        categoryId: Value(cat),
+        nearNotified: Value(j['nearNotified'] as int?),
+        overNotified: Value(j['overNotified'] as int?),
+      ));
+}
+}
+
+/// 备份导入：标签字典阶段。
+Future<void> importTagsPhase(AppDatabase db, List<Map<String, dynamic>> Function(String) rows) async {
+for (final j in rows('tags')) {
+  await db.into(db.tags).insert(TagsCompanion.insert(name: j['name'] as String),
+      mode: InsertMode.insertOrIgnore);
+}
+}

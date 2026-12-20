@@ -237,28 +237,8 @@ extension BackupImportMergeOps on BackupService {
         }
       }
 
-      // 预算
-      for (final j in rows('budgets')) {
-        final oldCat = j['categoryId'] as int? ?? 0;
-        final cat = oldCat == 0 ? 0 : (catMap[oldCat] ?? 0);
-        await db.into(db.budgets).insert(BudgetsCompanion.insert(
-              month: j['month'] as String,
-              categoryId: Value(cat),
-              limitCents: j['limitCents'] as int,
-              createdAt: j['createdAt'] as int,
-              updatedAt: j['updatedAt'] as int,
-            ));
-      }
-      for (final j in rows('budget_alerts')) {
-        final oldCat = j['categoryId'] as int? ?? 0;
-        final cat = oldCat == 0 ? 0 : (catMap[oldCat] ?? 0);
-        await db.into(db.budgetAlerts).insert(BudgetAlertsCompanion.insert(
-              month: j['month'] as String,
-              categoryId: Value(cat),
-              nearNotified: Value(j['nearNotified'] as int?),
-              overNotified: Value(j['overNotified'] as int?),
-            ));
-      }
+      await importBudgetsPhase(db, rows, catMap);
+
 
       // 待办
       for (final j in rows('todos')) {
@@ -292,11 +272,8 @@ extension BackupImportMergeOps on BackupService {
         await insertImportedTodoSubtask(db, j, todo);
       }
 
-      // 标签字典
-      for (final j in rows('tags')) {
-        await db.into(db.tags).insert(TagsCompanion.insert(name: j['name'] as String),
-            mode: InsertMode.insertOrIgnore);
-      }
+      await importTagsPhase(db, rows);
+
 
       // 向量
       for (final j in rows('embeddings')) {
