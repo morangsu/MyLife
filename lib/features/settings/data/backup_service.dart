@@ -12,6 +12,8 @@ import '../../../core/database/database.dart';
 import '../../attachments/data/attachment_service.dart';
 import 'backup_codec.dart';
 
+part 'backup_service_export.dart';
+
 /// 本地备份（§10.1 / RFC-030）：
 /// - zip 包：data.json（schema_version=1 + 全部表数据）+ images/
 /// - 恢复：严格两阶段（关联列置 NULL 插入 → 建 ID 映射 → 第二遍 UPDATE 回填），同一事务
@@ -25,111 +27,11 @@ class BackupService {
 
   static const int schemaVersion = 3;
 
-  Future<Directory> backupDir() async {
-    final base = await getApplicationDocumentsDirectory();
-    final d = Directory(p.join(base.path, 'backups'));
-    if (!await d.exists()) await d.create(recursive: true);
-    return d;
-  }
-
-  Future<List<File>> listBackups() async {
-    final d = await backupDir();
-    final files = d.listSync().whereType<File>().where((f) => f.path.endsWith('.zip') || f.path.endsWith('.backup')).toList();
-    files.sort((a, b) => b.path.compareTo(a.path));
-    return files;
-  }
-
-  Future<Map<String, dynamic>> _dump() async {
-    final txns = await db.select(db.transactions).get();
-    final cats = await db.select(db.categories).get();
-    final repays = await db.select(db.repayableItems).get();
-    final usages = await db.select(db.usageLogs).get();
-    final subs = await db.select(db.subscriptions).get();
-    final ins = await db.select(db.insurances).get();
-    final invs = await db.select(db.invoices).get();
-    final cards = await db.select(db.creditCards).get();
-    final bills = await db.select(db.creditCardBills).get();
-    final budgets = await db.select(db.budgets).get();
-    final alerts = await db.select(db.budgetAlerts).get();
-    final todos = await db.select(db.todos).get();
-    final journals = await db.select(db.journals).get();
-    final tags = await db.select(db.tags).get();
-    final embs = await db.select(db.embeddings).get();
-    final audits = await db.select(db.aiAuditLogs).get();
-    final syncs = await db.select(db.syncStates).get();
-    final subtasks = await db.select(db.todoSubtasks).get();
-    final foods = await db.select(db.foods).get();
-    final dietLogs = await db.select(db.dietLogs).get();
-    final exerciseLogs = await db.select(db.exerciseLogs).get();
-    final atts = await db.select(db.attachments).get();
-    final attFiles = <String, String>{};
-    for (final a in atts) {
-      if (attFiles.containsKey(a.localPath)) continue;
-      final plain = await attachments.readPlainOrNull(a.localPath);
-      if (plain != null) attFiles[a.localPath] = base64Encode(plain);
-    }
-    return {
-      'schema_version': schemaVersion,
-      'exported_at': clock.now().millisecondsSinceEpoch,
-      'tables': {
-        'transactions': [for (final r in txns) r.toJson()],
-        'categories': [for (final r in cats) r.toJson()],
-        'repayable_items': [for (final r in repays) r.toJson()],
-        'usage_logs': [for (final r in usages) r.toJson()],
-        'subscriptions': [for (final r in subs) r.toJson()],
-        'insurances': [for (final r in ins) r.toJson()],
-        'invoices': [for (final r in invs) r.toJson()],
-        'credit_cards': [for (final r in cards) r.toJson()],
-        'credit_card_bills': [for (final r in bills) r.toJson()],
-        'budgets': [for (final r in budgets) r.toJson()],
-        'budget_alerts': [for (final r in alerts) r.toJson()],
-        'todos': [for (final r in todos) r.toJson()],
-        'journals': [for (final r in journals) r.toJson()],
-        'tags': [for (final r in tags) r.toJson()],
-        'embeddings': [for (final r in embs) r.toJson()],
-        'ai_audit_logs': [for (final r in audits) r.toJson()],
-        'sync_state': [for (final r in syncs) r.toJson()],
-        'todo_subtasks': [for (final r in subtasks) r.toJson()],
-        'foods': [for (final r in foods) r.toJson()],
-        'diet_logs': [for (final r in dietLogs) r.toJson()],
-        'exercise_logs': [for (final r in exerciseLogs) r.toJson()],
-        'attachments': [for (final r in atts) r.toJson()],
-      },
-      'attachment_files': attFiles,
-    };
-  }
-
-  /// 导出备份：默认明文 zip；传 password 时用 AES-256-GCM 加密为 .backup（RFC-018）。
-  Future<File> exportBackup({String? password}) async {
-    if (password != null && password.isNotEmpty && password.length < 12) {
-      throw const FormatException('备份密码至少 12 位');
-    }
-    final data = await _dump();
-    final encrypted = password != null && password.isNotEmpty;
-    // 图片目录占位由 backup_codec 统一维护（images/README.txt）；重计算放后台 isolate
-    final bytes = await encodeBackupInIsolate(data, password: encrypted ? password : null);
-    final now = clock.now();
-    String two(int n) => n.toString().padLeft(2, '0');
-    final ext = encrypted ? 'backup' : 'zip';
-    final name = 'mylife_backup_${now.year}${two(now.month)}${two(now.day)}_${two(now.hour)}${two(now.minute)}${two(now.second)}.$ext';
-    final dir = await backupDir();
-    final file = File(p.join(dir.path, name));
-    await file.writeAsBytes(bytes);
-    return file;
-  }
-
-  /// 云同步上传（v3）：用 256-bit 高熵同步密钥（HKDF-SHA256 + AES-256-GCM）生成容器字节。
-  Future<Uint8List> exportEncryptedBytesWithKey(Uint8List key) async {
-    final data = await _dump();
-    return encodeBackupInIsolate(data, key: key);
-  }
-
-  /// 仅用于云同步上传（旧口令兼容）：在内存中生成加密备份容器字节（AES-256-GCM，绝不明文出网）。
-  Future<Uint8List> exportEncryptedBytes(String password) async {
-    if (password.length < 12) throw const FormatException('同步加密口令至少 12 位');
-    final data = await _dump();
-    return encodeBackupInIsolate(data, password: password);
-  }
+  Future<Directory> backupDir() => backupDirOf(this);
+  Future<List<File>> listBackups() => listBackupsOf(this);
+  Future<File> exportBackup({String? password}) => exportBackupOf(this, password: password);
+  Future<Uint8List> exportEncryptedBytesWithKey(Uint8List key) => exportEncryptedBytesWithKeyOf(this, key);
+  Future<Uint8List> exportEncryptedBytes(String password) => exportEncryptedBytesOf(this, password);
 
   /// 从备份文件恢复（整库替换），返回恢复报告。加密 .backup 需提供 password 或同步 key。
   Future<String> importBackup(File file, {String? password, Uint8List? key}) async {

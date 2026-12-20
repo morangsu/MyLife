@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
@@ -56,7 +57,7 @@ class _CreditBillsPageState extends State<CreditBillsPage> {
       s.notifyChanged();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(bill == null ? '生成失败' : '本月占位账单已存在或已生成（应还额待填写）'),
+          content: Text(bill == null ? AppStrings.of(context).tr('生成失败') : AppStrings.of(context).tr('本月占位账单已存在或已生成（应还额待填写）')),
         ));
       }
     } catch (e) {
@@ -67,6 +68,7 @@ class _CreditBillsPageState extends State<CreditBillsPage> {
   @override
   Widget build(BuildContext context) {
     final t = PaperTheme.of(context);
+    final l10n = AppStrings.of(context);
     final s = context.services;
     return Scaffold(
       backgroundColor: t.colors.bg,
@@ -75,19 +77,19 @@ class _CreditBillsPageState extends State<CreditBillsPage> {
           future: _cardFuture,
           builder: (context, cardSnap) {
             final card = cardSnap.data;
-            final name = card == null ? '信用卡账单' : (card.cardNickname?.isNotEmpty == true ? card.cardNickname! : card.bankName);
+            final name = card == null ? l10n.tr('信用卡账单') : (card.cardNickname?.isNotEmpty == true ? card.cardNickname! : card.bankName);
             return Column(
               children: [
                 PageHeader(
                   title: name,
-                  subtitle: card?.last4 != null ? '···· ${card!.last4}' : '账单',
+                  subtitle: card?.last4 != null ? '···· ${card!.last4}' : l10n.tr('账单'),
                   showBack: true,
                   actions: [
                     if (card != null)
                       IconButton(
                         onPressed: () => context.push('/credit/${card.id}/edit'),
                         icon: const Icon(Icons.edit_outlined),
-                        tooltip: '编辑卡片',
+                        tooltip: l10n.tr('编辑卡片'),
                       ),
                   ],
                 ),
@@ -99,7 +101,7 @@ class _CreditBillsPageState extends State<CreditBillsPage> {
                         child: OutlinedButton.icon(
                           onPressed: _ensureThisMonth,
                           icon: const Icon(Icons.add_card, size: 16),
-                          label: const Text('生成本月占位账单', style: TextStyle(fontSize: 12)),
+                          label: Text(l10n.tr('生成本月占位账单'), style: const TextStyle(fontSize: 12)),
                         ),
                       ),
                     ],
@@ -115,10 +117,10 @@ class _CreditBillsPageState extends State<CreditBillsPage> {
                       final bills = snap.data!;
                       if (bills.isEmpty) {
                         return EmptyState(
-                          title: '暂无账单',
-                          hint: '每账期自动建占位账单，应还额请按银行账单填写',
+                          title: l10n.tr('暂无账单'),
+                          hint: l10n.tr('每账期自动建占位账单，应还额请按银行账单填写'),
                           icon: Icons.receipt_long_outlined,
-                          action: FilledButton(onPressed: _ensureThisMonth, child: const Text('生成本月占位账单')),
+                          action: FilledButton(onPressed: _ensureThisMonth, child: Text(l10n.tr('生成本月占位账单'))),
                         );
                       }
                       return ListView(
@@ -134,20 +136,20 @@ class _CreditBillsPageState extends State<CreditBillsPage> {
                                   Row(
                                     children: [
                                       Expanded(
-                                        child: Text('${b.statementMonth} 账期', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                                        child: Text('${b.statementMonth} ${l10n.tr('账期')}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                                       ),
                                       _StatusBadge(status: b.status),
                                     ],
                                   ),
                                   const SizedBox(height: 2),
-                                  Text('到期 ${b.dueDate}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                  Text('${l10n.tr('到期')} ${b.dueDate}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                   const Divider(height: 18),
                                   Row(
                                     children: [
-                                      Text('应还额', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                      Text(l10n.tr('应还额'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                       const Spacer(),
                                       Text(
-                                        b.statementAmountCents != null ? Money.cents(b.statementAmountCents!).format(symbol: true, thousands: true) : '待填写',
+                                        b.statementAmountCents != null ? Money.cents(b.statementAmountCents!).format(symbol: true, thousands: true) : l10n.tr('待填写'),
                                         style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700,
@@ -162,7 +164,7 @@ class _CreditBillsPageState extends State<CreditBillsPage> {
                           const SizedBox(height: 4),
                           PaperCard(
                             color: t.colors.accentSoft,
-                            child: Text('账单金额请按银行账单填写，App 不会自动汇总您的信用卡消费。', style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
+                            child: Text(l10n.tr('账单金额请按银行账单填写，App 不会自动汇总您的信用卡消费。'), style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
                           ),
                         ],
                       );
@@ -187,13 +189,13 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (status) {
       case 'paid':
-        return const PaperBadge(label: '已还', kind: BadgeKind.ok);
+        return PaperBadge(label: AppStrings.of(context).tr('已还'), kind: BadgeKind.ok);
       case 'partial':
-        return const PaperBadge(label: '部分还款', kind: BadgeKind.warn);
+        return PaperBadge(label: AppStrings.of(context).tr('部分还款'), kind: BadgeKind.warn);
       case 'overdue':
-        return const PaperBadge(label: '已逾期', kind: BadgeKind.danger);
+        return PaperBadge(label: AppStrings.of(context).tr('已逾期'), kind: BadgeKind.danger);
       default:
-        return const PaperBadge(label: '待还', kind: BadgeKind.accent);
+        return PaperBadge(label: AppStrings.of(context).tr('待还'), kind: BadgeKind.accent);
     }
   }
 }

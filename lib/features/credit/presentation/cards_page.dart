@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/tokens.dart';
@@ -43,18 +44,19 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
   @override
   Widget build(BuildContext context) {
     final t = PaperTheme.of(context);
+    final l10n = AppStrings.of(context);
     final s = context.services;
     return Scaffold(
       backgroundColor: t.colors.bg,
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/credit/new'),
-        tooltip: '添加卡片',
+        tooltip: l10n.tr('添加卡片'),
         child: const Icon(Icons.add),
       ),
       body: SafeArea(
         child: Column(
           children: [
-            const PageHeader(title: '信用卡', subtitle: '卡片与账单', showBack: true),
+            PageHeader(title: l10n.tr('信用卡'), subtitle: l10n.tr('卡片与账单'), showBack: true),
             Expanded(
               child: StreamBuilder<List<CreditCard>>(
                 stream: s.credit.watchCards(),
@@ -65,12 +67,12 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                   final cards = snap.data!;
                   if (cards.isEmpty) {
                     return EmptyState(
-                      title: '还没有信用卡',
-                      hint: '添加一张卡，按账期生成占位账单并到期提醒',
+                      title: l10n.tr('还没有信用卡'),
+                      hint: l10n.tr('添加一张卡，按账期生成占位账单并到期提醒'),
                       icon: Icons.credit_card,
                       action: FilledButton(
                         onPressed: () => context.push('/credit/new'),
-                        child: const Text('添加卡片'),
+                        child: Text(l10n.tr('添加卡片')),
                       ),
                     );
                   }
@@ -92,7 +94,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.colors.text),
                                     ),
                                   ),
-                                  const PaperBadge(label: '生效中', kind: BadgeKind.accent),
+                                  PaperBadge(label: l10n.tr('生效中'), kind: BadgeKind.accent),
                                 ],
                               ),
                               const SizedBox(height: 2),
@@ -103,8 +105,8 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                               const Divider(height: 20),
                               Row(
                                 children: [
-                                  Expanded(child: _kv(t, '额度', c.creditLimitCents != null ? Money.cents(c.creditLimitCents!).format(symbol: true, thousands: true) : '未设置')),
-                                  Expanded(child: _kv(t, '账单日 / 还款日', '每月 ${c.billingDay} 日 / ${c.dueDay} 日')),
+                                  Expanded(child: _kv(t, l10n.tr('额度'), c.creditLimitCents != null ? Money.cents(c.creditLimitCents!).format(symbol: true, thousands: true) : l10n.tr('未设置'))),
+                                  Expanded(child: _kv(t, l10n.tr('账单日 / 还款日'), '${l10n.tr('每月')} ${c.billingDay} ${l10n.tr('日')} / ${c.dueDay} ${l10n.tr('日')}')),
                                 ],
                               ),
                               FutureBuilder<CreditCardSummary>(
@@ -127,19 +129,19 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                                       const Divider(height: 18),
                                       Row(
                                         children: [
-                                          Expanded(child: _kv(t, '待还合计', sum.hasBills ? Money.cents(sum.outstandingCents).format(symbol: true, thousands: true) : '暂无账单')),
-                                          Expanded(child: _kv(t, '累计已还', sum.hasBills ? Money.cents(sum.paidTotalCents).format(symbol: true, thousands: true) : '—')),
+                                          Expanded(child: _kv(t, l10n.tr('待还合计'), sum.hasBills ? Money.cents(sum.outstandingCents).format(symbol: true, thousands: true) : l10n.tr('暂无账单'))),
+                                          Expanded(child: _kv(t, l10n.tr('累计已还'), sum.hasBills ? Money.cents(sum.paidTotalCents).format(symbol: true, thousands: true) : '—')),
                                         ],
                                       ),
                                       if (utilization != null) ...[
                                         const SizedBox(height: 8),
                                         Semantics(
-                                          label: '额度使用率 ${(utilization * 100).round()}%，可用额度 ${Money.cents(available).format(symbol: true, thousands: true)}',
+                                          label: '${l10n.tr('额度使用率')} ${(utilization * 100).round()}% · ${l10n.tr('可用')} ${Money.cents(available).format(symbol: true, thousands: true)}',
                                           child: PaperProgress(value: utilization),
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          '额度使用率 ${(utilization * 100).round()}% · 可用 ${Money.cents(available).format(symbol: true, thousands: true)}',
+                                          '${l10n.tr('额度使用率')} ${(utilization * 100).round()}% · ${l10n.tr('可用')} ${Money.cents(available).format(symbol: true, thousands: true)}',
                                           style: TextStyle(fontSize: 11.5, color: t.colors.hint),
                                         ),
                                       ],

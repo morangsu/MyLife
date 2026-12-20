@@ -131,7 +131,98 @@ const Map<String, String> _en = {
   'settings.aiDisabledSnack': 'AI is disabled; enable it in AI Settings',
 };
 
-/// 轻量本地化：应用外壳与设置页核心文案；其它页面仍使用中文，后续逐步迁移。
+const Map<String, String> _enByZh = {
+  '健康': 'Health',
+  '饮食与运动 · 本地记录': 'Diet & exercise · local records',
+  '食物库': 'Food library',
+  '目标与体重设置': 'Goals & weight settings',
+  '今日摄入': 'Today intake',
+  '千卡': 'kcal',
+  '条记录': 'entries',
+  '蛋白质': 'Protein',
+  '碳水': 'Carbs',
+  '脂肪': 'Fat',
+  '记录饮食': 'Log food',
+  '记录运动': 'Log exercise',
+  '饮食明细': 'Food log',
+  '运动明细': 'Exercise log',
+  '近 7 天': 'Last 7 days',
+  '近 7 天概览': '7-day overview',
+  '数值为本地记录与粗略估算（食物参考值、MET×体重×时长），仅供参考，不构成医疗或营养建议。所有健康数据仅保存在本机，并随加密备份/云同步整体处理。': 'Figures are local records and rough estimates (food reference values, MET × weight × duration), for reference only and not medical or nutritional advice. All health data stays on this device and is handled as part of encrypted backup / cloud sync.',
+  '偏瘦': 'Underweight',
+  '正常': 'Normal',
+  '超重': 'Overweight',
+  '肥胖': 'Obese',
+  '健康设置': 'Health settings',
+  '目标与体重（仅本机）': 'Goals & weight (local only)',
+  '体重（kg，用于运动消耗估算）': 'Weight (kg, used for exercise estimation)',
+  '采用 MET × 体重 × 时长粗略估算，仅供参考': 'Rough estimate: MET × weight × duration; for reference only',
+  '身高（cm，可空，用于 BMI 参考）': 'Height (cm, optional, for BMI reference)',
+  '填写后才显示 BMI；仅按中国成人 BMI 参考范围提示': 'BMI appears after height is set; uses Chinese adult reference ranges only',
+  '每日热量目标（千卡）': 'Daily calorie target (kcal)',
+  '蛋白质目标（g，可空）': 'Protein target (g, optional)',
+  '碳水目标（g，可空）': 'Carbs target (g, optional)',
+  '脂肪目标（g，可空）': 'Fat target (g, optional)',
+  '保存': 'Save',
+  '请输入数字': 'Please enter a number',
+  '体重请输入数字': 'Weight must be a number',
+  '每日热量目标请输入整数': 'Daily calorie target must be an integer',
+  '信用卡': 'Credit cards',
+  '卡片与账单': 'Cards & statements',
+  '添加卡片': 'Add card',
+  '还没有信用卡': 'No credit cards yet',
+  '添加一张卡，按账期生成占位账单并到期提醒': 'Add a card to create placeholder statements and due reminders',
+  '生效中': 'Active',
+  '额度': 'Credit limit',
+  '未设置': 'Not set',
+  '账单日 / 还款日': 'Statement / due day',
+  '待还合计': 'Outstanding total',
+  '暂无账单': 'No statements',
+  '累计已还': 'Total repaid',
+  '信用卡账单': 'Credit card statements',
+  '账单': 'Statements',
+  '编辑卡片': 'Edit card',
+  '生成本月占位账单': 'Create this month statement',
+  '每账期自动建占位账单，应还额请按银行账单填写': 'A placeholder statement is created each period; enter the amount from your bank statement',
+  '应还额': 'Amount due',
+  '待填写': 'Pending',
+  '账单金额请按银行账单填写，App 不会自动汇总您的信用卡消费。': 'Enter statement amounts from your bank statement; the app does not aggregate card spending automatically.',
+  '已还': 'Paid',
+  '部分还款': 'Partial',
+  '已逾期': 'Overdue',
+  '待还': 'Due',
+  '生成失败': 'Failed to generate',
+  '本月占位账单已存在或已生成（应还额待填写）': 'This month placeholder already exists or was created (amount pending)',
+  '支付': 'Payment',
+  '添加': 'Add',
+  '删除': 'Delete',
+  '取消': 'Cancel',
+  '确认': 'Confirm',
+  '保存失败': 'Save failed',
+  '饮食与运动': 'Diet & exercise',
+  '目标': 'Target',
+  '今日运动': 'Exercise today',
+  '分钟': 'min',
+  '约': 'about',
+  '条': 'entries',
+  '摄入': 'Intake',
+  '运动': 'Exercise',
+  '有饮食记录': 'Days with food log',
+  '天': 'days',
+  '日均': 'Daily average',
+  '运动合计': 'Total exercise',
+  '热量未超目标': 'Days within calorie target',
+  '（按中国成人参考范围，仅参考）': ' (Chinese adult reference range only)',
+  '今日热量进度：': 'Calorie progress today: ',
+  '额度使用率': 'Limit utilization',
+  '可用': 'Available',
+  '每月': 'Monthly',
+  '日': 'day',
+  '账期': 'period',
+  '到期': 'Due',
+};
+
+/// 轻量本地化：应用外壳、设置页、健康与信用卡页核心文案；其它页面仍使用中文，后续逐步迁移。
 class AppStrings {
   final Locale locale;
   final Map<String, String> _values;
@@ -146,6 +237,12 @@ class AppStrings {
   }
 
   String t(String key) => _values[key] ?? _zh[key] ?? key;
+
+  /// 按中文源文查英文译文；中文 locale 原样返回，用于逐页迁移旧文案。
+  String tr(String zh) {
+    if (locale.languageCode != 'en') return zh;
+    return _enByZh[zh] ?? zh;
+  }
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {
