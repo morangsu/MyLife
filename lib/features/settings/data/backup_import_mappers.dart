@@ -442,3 +442,46 @@ for (final j in rows('credit_card_bills')) {
 }
   return dangling;
 }
+
+/// 备份导入：待办/日记/健康/待办子任务阶段（含去重与 ID 映射）。
+Future<void> importTodosJournalsHealthPhase(
+  AppDatabase db,
+  List<Map<String, dynamic>> Function(String) rows,
+  Map<int, int> todoMap,
+  Map<int, int> journalMap,
+  Map<int, int> foodMap,
+  Map<int, int> dietMap,
+  Map<int, int> exerciseMap,
+) async {
+// 待办
+for (final j in rows('todos')) {
+  final id = await db.into(db.todos).insert(TodosCompanion.insert(
+        title: j['title'] as String,
+        done: Value(j['done'] as bool? ?? false),
+        dueAt: Value(j['dueAt'] as int?),
+        reminded: Value(j['reminded'] as int?),
+        tagsJson: Value(j['tagsJson'] as String? ?? '[]'),
+        note: Value(j['note'] as String?),
+        repeatRule: Value(j['repeatRule'] as String?),
+        deletedAt: Value(j['deletedAt'] as int?),
+        createdAt: j['createdAt'] as int,
+        updatedAt: j['updatedAt'] as int,
+      ));
+  todoMap[j['id'] as int] = id;
+}
+
+// 日记
+for (final j in rows('journals')) {
+  journalMap[j['id'] as int] = await insertImportedJournal(db, j);
+}
+
+// 食物库 / 饮食 / 运动（v3；旧备份缺表按空处理）
+await insertImportedHealth(db, rows, foodMap, dietMap, exerciseMap);
+
+// 待办子任务
+for (final j in rows('todo_subtasks')) {
+  final todo = todoMap[j['todoId'] as int];
+  if (todo == null) continue;
+  await insertImportedTodoSubtask(db, j, todo);
+}
+}
