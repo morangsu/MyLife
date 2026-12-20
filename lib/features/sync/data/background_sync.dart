@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../../../core/clock/clock.dart';
 import '../../../core/database/app_settings_service.dart';
 import '../../../core/database/database.dart';
+import '../../../core/app_diagnostics.dart';
 import '../../ai_assist/data/ai_config_store.dart';
 import '../../settings/data/backup_service.dart';
 import '../../settings/data/cloud_sync_service.dart';
@@ -53,6 +54,7 @@ class BackgroundSyncDiagnostics {
       await _settings.set(attemptKey, now);
       await _settings.set(successKey, now);
       await _settings.delete(errorKey);
+      AppDiagnostics.instance.add('sync', 'background sync succeeded');
     } catch (_) {}
   }
 
@@ -63,6 +65,7 @@ class BackgroundSyncDiagnostics {
     try {
       await _settings.set(attemptKey, now);
       await _settings.set(errorKey, short.isEmpty ? '未知错误' : short);
+      AppDiagnostics.instance.add('sync', 'background sync failed', level: 'error', error: short);
     } catch (_) {}
   }
 

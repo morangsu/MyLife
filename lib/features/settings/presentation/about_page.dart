@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_strings.dart';
+import '../../../core/app_diagnostics.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
 
@@ -36,7 +38,7 @@ class AboutPage extends StatelessWidget {
                         const SizedBox(height: 10),
                         Text(AppStrings.of(context).tr('生活管理 App'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: t.colors.text)),
                         const SizedBox(height: 4),
-                        Text(AppStrings.of(context).tr('版本 0.1.0 · MIT 开源'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                        Text(AppStrings.of(context).tr('版本 1.0.0 · MIT 开源'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                       ],
                     ),
                   ),
@@ -53,9 +55,34 @@ class AboutPage extends StatelessWidget {
                           onPressed: () => showLicensePage(
                             context: context,
                             applicationName: '生活管理 App',
-                            applicationVersion: '0.1.0',
+                            applicationVersion: '1.0.0',
                           ),
                           child: Text(AppStrings.of(context).tr('查看第三方许可')),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  PaperCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(AppStrings.of(context).tr('诊断日志'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                        const SizedBox(height: 6),
+                        Text(AppStrings.of(context).tr('仅本机内存保存最近 500 条运行诊断，不含 API Key/令牌；可复制用于反馈。'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            OutlinedButton(
+                              onPressed: () => _showDiagnostics(context),
+                              child: Text(AppStrings.of(context).tr('查看诊断日志')),
+                            ),
+                            const SizedBox(width: 8),
+                            TextButton(
+                              onPressed: () => AppDiagnostics.instance.clear(),
+                              child: Text(AppStrings.of(context).tr('清空')),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -69,6 +96,33 @@ class AboutPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showDiagnostics(BuildContext context) {
+    final text = AppDiagnostics.instance.exportText();
+    final l10n = AppStrings.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.tr('诊断日志')),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            child: SelectableText(text.isEmpty ? l10n.tr('暂无诊断日志') : text, style: const TextStyle(fontSize: 11)),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.tr('关闭'))),
+          FilledButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: text));
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: Text(l10n.tr('复制诊断日志')),
+          ),
+        ],
       ),
     );
   }

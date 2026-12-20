@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/clock/clock.dart';
+import '../core/app_diagnostics.dart';
 import '../core/theme/tokens.dart';
 import '../features/settings/data/db_encryption_service.dart';
 import 'app.dart';
@@ -40,6 +41,7 @@ class _MyLifeBootstrapAppState extends State<MyLifeBootstrapApp> {
       StartupTrace.mark('db_opened');
       final services = AppServices(db: db, clock: const SystemClock());
       StartupTrace.mark('services_ready');
+      AppDiagnostics.instance.add('bootstrap', 'services_ready');
       // 预热 DB isolate / 迁移 / 校验，同时并行预读应用锁开关
       final warm = db.customSelect('SELECT 1').get();
       final lockFuture = services.appLock.isEnabled().then<bool>((v) => v, onError: (_) => false);
@@ -48,7 +50,9 @@ class _MyLifeBootstrapAppState extends State<MyLifeBootstrapApp> {
       var lockEnabled = false;
       try {
         lockEnabled = await lockFuture;
-      } catch (_) {}
+      } catch (e, st) {
+        AppDiagnostics.instance.recordError('bootstrap', e, st, message: 'app lock prefetch failed');
+      }
       StartupTrace.mark('lock_prefetched');
       if (!mounted) return;
       setState(() {
@@ -56,7 +60,8 @@ class _MyLifeBootstrapAppState extends State<MyLifeBootstrapApp> {
         _lockEnabled = lockEnabled;
         _error = null;
       });
-    } catch (e) {
+    } catch (e, st) {
+      AppDiagnostics.instance.recordError('bootstrap', e, st, message: 'bootstrap init failed');
       if (mounted) setState(() => _error = e);
     } finally {
       _busy = false;

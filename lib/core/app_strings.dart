@@ -1177,6 +1177,12 @@ const Map<String, String> _enByZh = {
   '身高需在 100–250 cm 之间': 'Height must be between 100 and 250 cm',
   '食物不存在': 'Food does not exist',
   '运动时长需大于 0 分钟': 'Exercise duration must be greater than 0 minutes',
+  '版本 1.0.0 · MIT 开源': 'Version 1.0.0 · MIT open source',
+  '诊断日志': 'Diagnostics log',
+  '查看诊断日志': 'View diagnostics log',
+  '仅本机内存保存最近 500 条运行诊断，不含 API Key/令牌；可复制用于反馈。': 'Keeps the latest 500 runtime diagnostic entries in memory only; no API Key/tokens; copy for feedback.',
+  '暂无诊断日志': 'No diagnostic entries yet',
+  '复制诊断日志': 'Copy diagnostics log',
 };
 
 /// 轻量本地化：应用外壳、设置页、功能页核心文案，以及数据层用户可见异常/提示；
