@@ -66,41 +66,8 @@ extension BackupImportMergeOps on BackupService {
       final dietMap = <int, int>{};
       final exerciseMap = <int, int>{};
 
-      // categories（parent_id 留到第二遍）
-      for (final j in rows('categories')) {
-        final id = await db.into(db.categories).insert(CategoriesCompanion.insert(
-              name: j['name'] as String,
-              color: Value(j['color'] as String?),
-              archivedAt: Value(j['archivedAt'] as int?),
-            ));
-        catMap[j['id'] as int] = id;
-      }
-      for (final j in rows('categories')) {
-        final parent = j['parentId'] as int?;
-        if (parent != null && catMap[parent] != null) {
-          await (db.update(db.categories)..where((c) => c.id.equals(catMap[j['id'] as int]!)))
-              .write(CategoriesCompanion(parentId: Value(catMap[parent])));
-        }
-      }
+      await importCategoriesAndCardsPhase(db, rows, catMap, cardMap);
 
-      // credit_cards
-      for (final j in rows('credit_cards')) {
-        final id = await db.into(db.creditCards).insert(CreditCardsCompanion.insert(
-              bankName: j['bankName'] as String,
-              cardNickname: Value(j['cardNickname'] as String?),
-              last4: Value(j['last4'] as String?),
-              billingDay: j['billingDay'] as int,
-              dueDay: j['dueDay'] as int,
-              creditLimitCents: Value(j['creditLimitCents'] as int?),
-              remindDays: Value(j['remindDays'] as int? ?? 3),
-              remindEnabled: Value(j['remindEnabled'] as bool? ?? true),
-              status: Value(j['status'] as String? ?? 'active'),
-              deletedAt: Value(j['deletedAt'] as int?),
-              createdAt: j['createdAt'] as int,
-              updatedAt: j['updatedAt'] as int,
-            ));
-        cardMap[j['id'] as int] = id;
-      }
 
       // transactions（关联列置 NULL）
       for (final j in rows('transactions')) {
