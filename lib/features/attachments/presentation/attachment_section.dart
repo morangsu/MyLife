@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/database/database.dart';
 import '../../ocr/data/ocr_engine.dart';
 import '../../ocr/data/ocr_result.dart';
@@ -75,16 +76,16 @@ class _AttachmentSectionState extends State<AttachmentSection> {
     if (s == null || _busy) return;
     setState(() => _busy = true);
     try {
-      const group = XTypeGroup(
-        label: '图片或 PDF',
+      final group = XTypeGroup(
+        label: AppStrings.of(context).tr('图片或 PDF'),
         extensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
         mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
       );
       XFile? f;
       try {
-        f = await openFile(acceptedTypeGroups: const [group]);
+        f = await openFile(acceptedTypeGroups: [group]);
       } catch (e) {
-        _snack('无法打开文件选择器：$e');
+        _snack('${AppStrings.of(context).tr('无法打开文件选择器：')}$e');
         return;
       }
       if (f == null) return;
@@ -94,11 +95,11 @@ class _AttachmentSectionState extends State<AttachmentSection> {
         final ok = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('文件较大'),
+            title: Text(AppStrings.of(context).tr('文件较大')),
             content: Text('该文件约 ${(bytes.length / 1024 / 1024).toStringAsFixed(1)} MB，加密同步与打开可能需要较长时间，仍要添加？'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('仍要添加')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('仍要添加'))),
             ],
           ),
         );
@@ -106,15 +107,15 @@ class _AttachmentSectionState extends State<AttachmentSection> {
       }
       final mime = (f.mimeType != null && f.mimeType!.isNotEmpty) ? f.mimeType!.toLowerCase() : AttachmentService.mimeForFileName(f.name);
       if (!AttachmentService.allowedMimes.contains(mime)) {
-        _snack('仅支持图片（JPG/PNG/WebP）或 PDF 文件');
+        _snack(AppStrings.of(context).tr('仅支持图片（JPG/PNG/WebP）或 PDF 文件'));
         return;
       }
       await s.attachments.addBytes(ownerType: widget.ownerType, ownerId: widget.ownerId, bytes: bytes, fileName: f.name, mime: mime);
       s.notifyChanged();
       await _load();
-      _snack('已加密保存为重要附件，将在同步时上传');
+      _snack(AppStrings.of(context).tr('已加密保存为重要附件，将在同步时上传'));
     } catch (e) {
-      _snack('添加附件失败：$e');
+      _snack('${AppStrings.of(context).tr('添加附件失败：')}$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -141,7 +142,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
                   child: Row(
                     children: [
                       Expanded(child: Text(a.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close), tooltip: '关闭'),
+                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close), tooltip: AppStrings.of(context).tr('关闭')),
                     ],
                   ),
                 ),
@@ -160,7 +161,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  child: Text('双指缩放/拖动查看；仅内存解密，不保存明文预览。', style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
+                  child: Text(AppStrings.of(context).tr('双指缩放/拖动查看；仅内存解密，不保存明文预览。'), style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
                 ),
               ],
             ),
@@ -178,10 +179,10 @@ class _AttachmentSectionState extends State<AttachmentSection> {
           } catch (_) {}
         }
       } else {
-        _snack('暂不支持打开该类型附件');
+        _snack(AppStrings.of(context).tr('暂不支持打开该类型附件'));
       }
     } catch (e) {
-      _snack('打开失败：$e');
+      _snack('${AppStrings.of(context).tr('打开失败：')}$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -192,7 +193,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
     if (s == null || _busy) return;
     setState(() {
       _busy = true;
-      _ocrProgress = '准备识别…';
+      _ocrProgress = AppStrings.of(context).tr('准备识别…');
       _ocrCancel = false;
     });
     String? pdfPath;
@@ -210,13 +211,13 @@ class _AttachmentSectionState extends State<AttachmentSection> {
       if (a.mime.startsWith('image/')) {
         final imagePath = await s.attachments.writePreview(a);
         tempFiles.add(File(imagePath));
-        if (mounted) setState(() => _ocrProgress = '正在识别图片…');
+        if (mounted) setState(() => _ocrProgress = AppStrings.of(context).tr('正在识别图片…'));
         final res = await recognizeImage(imagePath);
-        if (_ocrCancel) throw StateError('已取消识别');
-        if (!res.ok) throw StateError(res.error ?? '未识别到有效文字');
+        if (_ocrCancel) throw StateError(AppStrings.of(context).tr('已取消识别'));
+        if (!res.ok) throw StateError(res.error ?? AppStrings.of(context).tr('未识别到有效文字'));
         collectConfidence(res);
         final text = res.text.trim();
-        if (text.isEmpty) throw StateError('未识别到有效文字');
+        if (text.isEmpty) throw StateError(AppStrings.of(context).tr('未识别到有效文字'));
         final fields = DocumentFieldParser.parse(widget.ownerType, text);
         if (!mounted) return;
         final apply = await showDialog<bool>(
@@ -228,7 +229,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
         }
         return;
       }
-      if (a.mime != 'application/pdf') throw StateError('不支持识别该类型附件');
+      if (a.mime != 'application/pdf') throw StateError(AppStrings.of(context).tr('不支持识别该类型附件'));
       pdfPath = await s.attachments.writePreview(a);
       final extractText = widget.textExtractor ?? (p) => const PdfRenderService().extractText(p);
       final textLayer = (await extractText(pdfPath)).trim();
@@ -256,7 +257,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
       final texts = <String>[];
       var rendered = 0;
       for (var page = 0; page < limit; page++) {
-        if (_ocrCancel) throw StateError('已取消识别');
+        if (_ocrCancel) throw StateError(AppStrings.of(context).tr('已取消识别'));
         if (mounted) setState(() => _ocrProgress = '正在识别第 ${page + 1}/$limit 页…');
         final png = await renderer.renderPage(pdfPath, page: page, scale: 1.8);
         if (png.isEmpty) continue;
@@ -274,7 +275,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
         final partial = DocumentFieldParser.parse(widget.ownerType, texts.join('\n'));
         if (_fieldsComplete(widget.ownerType, partial)) break;
       }
-      if (_ocrCancel) throw StateError('已取消识别');
+      if (_ocrCancel) throw StateError(AppStrings.of(context).tr('已取消识别'));
       if (texts.isEmpty) {
         if (textLayer.isNotEmpty) {
           final layerFields = DocumentFieldParser.parse(widget.ownerType, textLayer);
@@ -288,7 +289,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
           }
           return;
         }
-        throw StateError(rendered == 0 ? 'PDF 页面渲染失败' : '未识别到有效文字');
+        throw StateError(rendered == 0 ? AppStrings.of(context).tr('PDF 页面渲染失败') : AppStrings.of(context).tr('未识别到有效文字'));
       }
       final text = texts.join('\n');
       final fields = DocumentFieldParser.parse(widget.ownerType, text);
@@ -301,7 +302,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
         await _applyFields(s, fields);
       }
     } catch (e) {
-      _snack(_ocrCancel ? '已取消识别' : '识别失败：$e');
+      _snack(_ocrCancel ? AppStrings.of(context).tr('已取消识别') : '${AppStrings.of(context).tr('识别失败：')}$e');
     } finally {
       if (mounted) {
         setState(() {
@@ -350,7 +351,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
       );
     }
     s.notifyChanged();
-    _snack('已将识别字段应用到${widget.ownerType == 'invoice' ? '发票' : '保单'}');
+    _snack('${AppStrings.of(context).tr('已将识别字段应用到')}${widget.ownerType == 'invoice' ? AppStrings.of(context).tr('发票') : AppStrings.of(context).tr('保单')}');
   }
 
   Future<void> _delete(Attachment a) async {
@@ -359,11 +360,11 @@ class _AttachmentSectionState extends State<AttachmentSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除附件？'),
+        title: Text(AppStrings.of(context).tr('删除附件？')),
         content: Text('将从本机移除「${a.fileName}」，并通过同步删除其它设备上的同一附件。'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('删除')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('删除'))),
         ],
       ),
     );
@@ -374,7 +375,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
       s.notifyChanged();
       await _load();
     } catch (e) {
-      _snack('删除附件失败：$e');
+      _snack('${AppStrings.of(context).tr('删除附件失败：')}$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -391,12 +392,12 @@ class _AttachmentSectionState extends State<AttachmentSection> {
           children: [
             Icon(Icons.attach_file, size: 15, color: cs.onSurfaceVariant),
             const SizedBox(width: 4),
-            Text('重要附件（图片 / PDF）', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.onSurfaceVariant)),
+            Text(AppStrings.of(context).tr('重要附件（图片 / PDF）'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.onSurfaceVariant)),
             const Spacer(),
             TextButton.icon(
               onPressed: _busy ? null : _pick,
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('添加', style: TextStyle(fontSize: 12)),
+              label: Text(AppStrings.of(context).tr('添加'), style: const TextStyle(fontSize: 12)),
               style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
             ),
           ],
@@ -404,7 +405,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
         if (_items.isEmpty)
           Padding(
             padding: const EdgeInsets.only(left: 2, bottom: 2),
-            child: Text('仅发票/保单的重要图片或 PDF 会加密同步；其它图片不会上传。', style: hint),
+            child: Text(AppStrings.of(context).tr('仅发票/保单的重要图片或 PDF 会加密同步；其它图片不会上传。'), style: hint),
           )
         else
           for (final a in _items)
@@ -420,10 +421,10 @@ class _AttachmentSectionState extends State<AttachmentSection> {
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),
-                TextButton(onPressed: _busy ? null : () => _open(a), style: TextButton.styleFrom(visualDensity: VisualDensity.compact), child: const Text('打开', style: TextStyle(fontSize: 12))),
+                TextButton(onPressed: _busy ? null : () => _open(a), style: TextButton.styleFrom(visualDensity: VisualDensity.compact), child: Text(AppStrings.of(context).tr('打开'), style: const TextStyle(fontSize: 12))),
                 if (a.mime == 'application/pdf' || a.mime.startsWith('image/'))
-                  TextButton(onPressed: _busy ? null : () => _recognize(a), style: TextButton.styleFrom(visualDensity: VisualDensity.compact), child: const Text('识别', style: TextStyle(fontSize: 12))),
-                TextButton(onPressed: _busy ? null : () => _delete(a), style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: cs.error), child: const Text('删除', style: TextStyle(fontSize: 12))),
+                  TextButton(onPressed: _busy ? null : () => _recognize(a), style: TextButton.styleFrom(visualDensity: VisualDensity.compact), child: Text(AppStrings.of(context).tr('识别'), style: const TextStyle(fontSize: 12))),
+                TextButton(onPressed: _busy ? null : () => _delete(a), style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: cs.error), child: Text(AppStrings.of(context).tr('删除'), style: const TextStyle(fontSize: 12))),
               ],
             ),
         if (_ocrProgress != null)
@@ -437,7 +438,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
                 TextButton(
                   onPressed: _ocrCancel ? null : () => setState(() => _ocrCancel = true),
                   style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                  child: Text(_ocrCancel ? '正在取消…' : '取消', style: const TextStyle(fontSize: 12)),
+                  child: Text(_ocrCancel ? AppStrings.of(context).tr('正在取消…') : AppStrings.of(context).tr('取消'), style: const TextStyle(fontSize: 12)),
                 ),
               ],
             ),
@@ -468,7 +469,7 @@ class _OcrResultDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (lines.isNotEmpty) ...[
-                const Text('可应用字段（确认后写入当前记录）', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                Text(AppStrings.of(context).tr('可应用字段（确认后写入当前记录）'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text('• $l', style: const TextStyle(fontSize: 13))),
                 const Divider(height: 18),
@@ -480,16 +481,16 @@ class _OcrResultDialog extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
               ],
-              const Text('OCR 文本', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              Text(AppStrings.of(context).tr('OCR 文本'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
-              SelectableText(text.isEmpty ? '（空）' : text, style: const TextStyle(fontSize: 12, height: 1.5)),
+              SelectableText(text.isEmpty ? AppStrings.of(context).tr('（空）') : text, style: const TextStyle(fontSize: 12, height: 1.5)),
             ],
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('关闭')),
-        if (lines.isNotEmpty) FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('应用识别字段')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppStrings.of(context).tr('关闭'))),
+        if (lines.isNotEmpty) FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(AppStrings.of(context).tr('应用识别字段'))),
       ],
     );
   }

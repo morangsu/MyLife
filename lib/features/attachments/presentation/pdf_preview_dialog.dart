@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_strings.dart';
 import '../data/pdf_render_service.dart';
 
 /// 应用内 PDF 预览（Android PdfRenderer 逐页渲染为内存图片，可缩放/翻页；无明文缓存文件）。
@@ -35,7 +36,7 @@ class _PdfPreviewDialogState extends State<PdfPreviewDialog> {
       if (!mounted) return;
       setState(() => _count = count);
       if (count <= 0) {
-        setState(() { _loading = false; _error = 'PDF 没有页面'; });
+        setState(() { _loading = false; _error = AppStrings.of(context).tr('PDF 没有页面'); });
         return;
       }
       await _load(0);
@@ -72,7 +73,7 @@ class _PdfPreviewDialogState extends State<PdfPreviewDialog> {
               children: [
                 Expanded(child: Text(widget.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
                 if (total > 0) Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Text('${_page + 1}/$total', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant))),
-                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), tooltip: '关闭'),
+                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), tooltip: AppStrings.of(context).tr('关闭')),
               ],
             ),
           ),
@@ -99,19 +100,19 @@ class _PdfPreviewDialogState extends State<PdfPreviewDialog> {
                 TextButton.icon(
                   onPressed: (_loading || _page <= 0) ? null : () => _load(_page - 1),
                   icon: const Icon(Icons.chevron_left),
-                  label: const Text('上一页'),
+                  label: Text(AppStrings.of(context).tr('上一页')),
                 ),
                 TextButton.icon(
                   onPressed: (_loading || total <= 0 || _page + 1 >= total) ? null : () => _load(_page + 1),
                   icon: const Icon(Icons.chevron_right),
-                  label: const Text('下一页'),
+                  label: Text(AppStrings.of(context).tr('下一页')),
                 ),
               ],
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Text('PDF 在应用内解密渲染，仅内存显示；关闭后不留明文预览。', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+            child: Text(AppStrings.of(context).tr('PDF 在应用内解密渲染，仅内存显示；关闭后不留明文预览。'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
           ),
         ],
       ),
