@@ -13,6 +13,7 @@ import 'sync_table_registry.dart';
 
 part 'incremental_sync_engine_models.dart';
 part 'incremental_sync_engine_ops.dart';
+part 'incremental_sync_engine_items.dart';
 
 /// 增量加密同步引擎（Round 41a，纯数据层）：
 /// - 远端 `P.d/`：`manifest.bin`（加密清单）、`base-<gen>.bin`（加密基线）、`delta-<gen>-<device>-<seq>.bin`（加密增量）
@@ -151,82 +152,14 @@ class IncrementalSyncEngine {
     }
   }
 
-  Future<void> _reloadItems() async {
-    _itemsByKey.clear();
-    _itemsByGid.clear();
-    final rows = await db.select(db.syncItems).get();
-    for (final r in rows) {
-      final it = _Item(
-        entityType: r.entityType,
-        localKey: r.localKey,
-        gid: r.gid,
-        baseJson: r.baseJson,
-        rev: r.rev,
-        state: r.state,
-        syncedAt: r.syncedAt,
-      );
-      _itemsByKey[_k(it.entityType, it.localKey)] = it;
-      _itemsByGid[it.gid] = it;
-    }
-  }
+  static String _k(String entity, String localKey) => IncrementalSyncEngineItems._k(entity, localKey);
 
-  static String _k(String entity, String localKey) => '$entity\u0000$localKey';
-
-  Future<void> _ensureSyncItems() async {
-    await _reloadItems();
-    for (final spec in syncTableSpecs) {
-      final rows = await _loadRawRows(spec.entity);
-      for (final raw in rows) {
-        final lk = _localKeyFromRaw(spec, raw);
-        final key = _k(spec.entity, lk);
-        if (_itemsByKey.containsKey(key)) continue;
-        final it = _Item(entityType: spec.entity, localKey: lk, gid: _newGid(), baseJson: null, rev: 0, state: 'active');
-        await _insertItemRow(it);
-        _itemsByKey[key] = it;
-        _itemsByGid[it.gid] = it;
-      }
-    }
-  }
-
-  Future<void> _insertItemRow(_Item it) async {
-    await db.into(db.syncItems).insert(SyncItemsCompanion.insert(
-          entityType: it.entityType,
-          localKey: it.localKey,
-          gid: it.gid,
-          baseJson: Value(it.baseJson),
-          rev: Value(it.rev),
-          state: Value(it.state),
-          syncedAt: Value(it.syncedAt),
-        ));
-  }
-
-  Future<void> _saveItem(_Item it) async {
-    await (db.update(db.syncItems)..where((s) => s.entityType.equals(it.entityType) & s.localKey.equals(it.localKey))).write(SyncItemsCompanion(
-      gid: Value(it.gid),
-      baseJson: Value(it.baseJson),
-      rev: Value(it.rev),
-      state: Value(it.state),
-      syncedAt: Value(it.syncedAt),
-    ));
-  }
-
-  Future<void> _changeItemGid(_Item it, String newGid) async {
-    if (it.gid == newGid) return;
-    final oldGid = it.gid;
-    await (db.update(db.syncItems)..where((s) => s.entityType.equals(it.entityType) & s.localKey.equals(it.localKey))).write(SyncItemsCompanion(gid: Value(newGid)));
-    _itemsByGid.remove(oldGid);
-    it.gid = newGid;
-    _itemsByGid[newGid] = it;
-  }
-
-  Future<void> _changeItemLocalKey(_Item it, String newLocalKey) async {
-    if (it.localKey == newLocalKey) return;
-    final oldKey = _k(it.entityType, it.localKey);
-    await (db.update(db.syncItems)..where((s) => s.entityType.equals(it.entityType) & s.localKey.equals(it.localKey))).write(SyncItemsCompanion(localKey: Value(newLocalKey)));
-    _itemsByKey.remove(oldKey);
-    it.localKey = newLocalKey;
-    _itemsByKey[_k(it.entityType, newLocalKey)] = it;
-  }
+  Future<void> _reloadItems() => IncrementalSyncEngineItems(this).reloadItemsImpl();
+  Future<void> _ensureSyncItems() => IncrementalSyncEngineItems(this).ensureSyncItemsImpl();
+  Future<void> _insertItemRow(_Item it) => IncrementalSyncEngineItems(this).insertItemRowImpl(it);
+  Future<void> _saveItem(_Item it) => IncrementalSyncEngineItems(this).saveItemImpl(it);
+  Future<void> _changeItemGid(_Item it, String newGid) => IncrementalSyncEngineItems(this).changeItemGidImpl(it, newGid);
+  Future<void> _changeItemLocalKey(_Item it, String newLocalKey) => IncrementalSyncEngineItems(this).changeItemLocalKeyImpl(it, newLocalKey);
 
   Future<List<Map<String, dynamic>>> _loadRawRows(String entity) async {
     final rows = await db.customSelect('SELECT * FROM "$entity"').get();
