@@ -8,6 +8,7 @@ import '../../../core/database/database.dart';
 import '../../../core/tags/tag_service.dart';
 import '../domain/food_catalog.dart';
 import '../domain/health_models.dart';
+part 'health_repository_extras.dart';
 
 /// 健康模块仓储（Round 40）：本地食物库（内置 + 自定义）、饮食/运动记录、每日与 7 日汇总、目标设置。
 /// 饮食日志保存营养快照，历史不随食物库修改而改变；删除走软删（可回收站恢复）。
@@ -383,105 +384,7 @@ class HealthRepository {
 
   // ---------- 汇总 ----------
 
-  Future<DietDaySummary> dietSummary(String date) async {
-    final rows = await dietLogsForDate(date);
-    var kcal = 0.0, p = 0.0, c = 0.0, f = 0.0;
-    for (final r in rows) {
-      kcal += r.kcal ?? 0;
-      p += r.proteinG ?? 0;
-      c += r.carbsG ?? 0;
-      f += r.fatG ?? 0;
-    }
-    return DietDaySummary(date: date, kcal: kcal, proteinG: p, carbsG: c, fatG: f, entryCount: rows.length);
-  }
-
-  Future<ExerciseDaySummary> exerciseSummary(String date) async {
-    final rows = await exerciseLogsForDate(date);
-    var minutes = 0;
-    var kcal = 0.0;
-    for (final r in rows) {
-      minutes += r.durationMin;
-      kcal += r.caloriesBurned ?? 0;
-    }
-    return ExerciseDaySummary(date: date, minutes: minutes, kcal: kcal, entryCount: rows.length);
-  }
-
-  /// 含 [end] 当天在内最近 [days] 天汇总（按日期升序返回）。
-  Future<List<HealthDaySummary>> weeklySummaries(DateTime end, {int days = 7}) async {
-    final dates = <String>[
-      for (var i = days - 1; i >= 0; i--) localDate(DateTime(end.year, end.month, end.day - i)),
-    ];
-    final start = dates.first;
-    final endDate = dates.last;
-    final dietRows = await (db.select(db.dietLogs)
-          ..where((d) => d.deletedAt.isNull() & d.localDate.isBiggerOrEqualValue(start) & d.localDate.isSmallerOrEqualValue(endDate)))
-        .get();
-    final exRows = await (db.select(db.exerciseLogs)
-          ..where((e) => e.deletedAt.isNull() & e.localDate.isBiggerOrEqualValue(start) & e.localDate.isSmallerOrEqualValue(endDate)))
-        .get();
-    final out = <HealthDaySummary>[];
-    for (final date in dates) {
-      var kcal = 0.0, p = 0.0, c = 0.0, f = 0.0, burned = 0.0;
-      var dietCount = 0, exCount = 0, minutes = 0;
-      for (final d in dietRows) {
-        if (d.localDate != date) continue;
-        dietCount++;
-        kcal += d.kcal ?? 0;
-        p += d.proteinG ?? 0;
-        c += d.carbsG ?? 0;
-        f += d.fatG ?? 0;
-      }
-      for (final e in exRows) {
-        if (e.localDate != date) continue;
-        exCount++;
-        minutes += e.durationMin;
-        burned += e.caloriesBurned ?? 0;
-      }
-      out.add(HealthDaySummary(
-        date: date,
-        diet: DietDaySummary(date: date, kcal: kcal, proteinG: p, carbsG: c, fatG: f, entryCount: dietCount),
-        exercise: ExerciseDaySummary(date: date, minutes: minutes, kcal: burned, entryCount: exCount),
-      ));
-    }
-    return out;
-  }
-
-  // ---------- 校验/工具 ----------
-
-  static String _checkDate(String raw) {
-    final d = raw.trim();
-    final parts = d.split('-');
-    if (parts.length != 3 || parts[0].length != 4 || parts[1].length != 2 || parts[2].length != 2) {
-      throw ArgumentError('日期格式需为 YYYY-MM-DD');
-    }
-    final y = int.tryParse(parts[0]), m = int.tryParse(parts[1]), day = int.tryParse(parts[2]);
-    if (y == null || m == null || day == null) throw ArgumentError('日期格式需为 YYYY-MM-DD');
-    final dt = DateTime(y, m, day);
-    if (localDate(dt) != d) throw ArgumentError('日期格式需为 YYYY-MM-DD');
-    return d;
-  }
-
-  static String _checkMeal(String raw) {
-    if (!mealTypes.contains(raw)) throw ArgumentError('餐次不合法');
-    return raw;
-  }
-
-  static String _checkSource(String raw) {
-    const allowed = {'manual', 'ocr', 'ai', 'import'};
-    if (!allowed.contains(raw)) throw ArgumentError('来源不合法');
-    return raw;
-  }
-
-  static void _nonNegative(double? v, String label) {
-    if (v != null && (v.isNaN || v.isInfinite || v < 0)) throw ArgumentError('$label 不能为负数');
-  }
-
-  static void _positive(double? v, String label) {
-    if (v != null && (v.isNaN || v.isInfinite || v <= 0)) throw ArgumentError('$label 必须大于 0');
-  }
-
-  static String? _nonEmpty(String? raw) {
-    final v = raw?.trim();
-    return (v == null || v.isEmpty) ? null : v;
-  }
+  Future<DietDaySummary> dietSummary(String date) => HealthRepositorySummaries(this).dietSummaryImpl(date);
+  Future<ExerciseDaySummary> exerciseSummary(String date) => HealthRepositorySummaries(this).exerciseSummaryImpl(date);
+  Future<List<HealthDaySummary>> weeklySummaries(DateTime end, {int days = 7}) => HealthRepositorySummaries(this).weeklySummariesImpl(end, days: days);
 }
