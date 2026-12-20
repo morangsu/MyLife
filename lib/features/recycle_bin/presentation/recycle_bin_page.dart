@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
@@ -60,14 +61,14 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('彻底删除？'),
-        content: Text('“${e.title}”将被物理移除，不可恢复；附属数据与审计一并清理。'),
+        title: Text(AppStrings.of(context).tr('彻底删除？')),
+        content: Text('“${e.title}”${AppStrings.of(context).tr('将被物理移除，不可恢复；附属数据与审计一并清理。')}'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('彻底删除'),
+            child: Text(AppStrings.of(context).tr('彻底删除')),
           ),
         ],
       ),
@@ -82,14 +83,14 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('清空回收站？'),
-        content: const Text('回收站内所有条目将被物理移除，不可恢复。'),
+        title: Text(AppStrings.of(context).tr('清空回收站？')),
+        content: Text(AppStrings.of(context).tr('回收站内所有条目将被物理移除，不可恢复。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('确认清空'),
+            child: Text(AppStrings.of(context).tr('确认清空')),
           ),
         ],
       ),
@@ -97,7 +98,7 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
     if (ok != true) return;
     final n = await s.recycleBin.purgeAll();
     s.notifyChanged();
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('已彻底删除 $n 条')));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppStrings.of(context).tr('已彻底删除 ')}$n${AppStrings.of(context).tr(' 条')}')));
   }
 
   @override
@@ -111,11 +112,11 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
         child: Column(
           children: [
             PageHeader(
-              title: '回收站',
-              subtitle: '删除的条目保留 30 天',
+              title: AppStrings.of(context).tr('回收站'),
+              subtitle: AppStrings.of(context).tr('删除的条目保留 30 天'),
               showBack: true,
               actions: [
-                TextButton(onPressed: _purgeAll, child: const Text('清空')),
+                TextButton(onPressed: _purgeAll, child: Text(AppStrings.of(context).tr('清空'))),
               ],
             ),
             Expanded(
@@ -127,9 +128,9 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
                   }
                   final list = snap.data!;
                   if (list.isEmpty) {
-                    return const EmptyState(
-                      title: '回收站是空的',
-                      hint: '删除的记录会先出现在这里，30 天后自动彻底删除',
+                    return EmptyState(
+                      title: AppStrings.of(context).tr('回收站是空的'),
+                      hint: AppStrings.of(context).tr('删除的记录会先出现在这里，30 天后自动彻底删除'),
                       icon: Icons.delete_outline,
                     );
                   }
@@ -157,16 +158,16 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text('${e.subtitle} · ${localDate(deletedAt)} 删除 · 剩余 $remain 天', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                            Text('${e.subtitle} · ${localDate(deletedAt)} ${AppStrings.of(context).tr('删除')} · ${AppStrings.of(context).tr('剩余')} $remain ${AppStrings.of(context).tr('天')}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                             const SizedBox(height: 8),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                TextButton(onPressed: () => _restore(e), child: const Text('恢复', style: TextStyle(fontSize: 12))),
+                                TextButton(onPressed: () => _restore(e), child: Text(AppStrings.of(context).tr('恢复'), style: const TextStyle(fontSize: 12))),
                                 TextButton(
                                   onPressed: () => _purge(e),
                                   style: TextButton.styleFrom(foregroundColor: t.colors.danger),
-                                  child: const Text('彻底删除', style: TextStyle(fontSize: 12)),
+                                  child: Text(AppStrings.of(context).tr('彻底删除'), style: const TextStyle(fontSize: 12)),
                                 ),
                               ],
                             ),
