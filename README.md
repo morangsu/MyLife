@@ -106,7 +106,7 @@ flutter build apk --debug --target-platform android-arm64
   - **AI 可读范围细分**：`AiConfig` 新增 `healthReadable`（默认 true 保持兼容）；关闭后 `AiChatService` 会过滤语义上下文里的饮食/运动片段，与原有 `journalReadable`（过滤日记）共同控制发送给云端的本地上下文；AI 设置页新增「AI 可读范围：允许读取健康/饮食/运动记录」开关并持久化。
   - **AI 错误重试语义**：`AiClientException` 新增 `retryable`；仅格式类错误（非法 JSON / 缺少 content）自动重试一次，403/401 鉴权失败、429 限流/额度、5xx、超时、网络失败及非法 Base URL 不再自动重试，避免重复请求和重复计费；新增测试覆盖健康上下文过滤与非重试路径。
   - **CI 接入**：新增 `.github/workflows/ci.yml`，在私有仓库 GitHub Actions 的 `windows-latest` 上使用 Flutter 3.50.3 执行 `flutter pub get`、`dart analyze lib test tool`、`flutter test --no-pub`。
-  - **验证（Round 50）**：`flutter test --no-pub` **286/286 全通过**、`dart analyze lib test tool` **0 error / 0 warning**；release arm64 APK 重建后 root 安装到 vivo 真机，启动 TotalTime 860ms，无新增崩溃；GitHub 仓库 `morangsu/MyLife` 的 private 状态、main 分支与 CI 结果以仓库页面/Actions 为准。
+  - **验证（Round 50）**：`flutter test --no-pub` **286/286 全通过**、`dart analyze lib test tool` **0 error / 0 warning**；release arm64 APK 重建后 root 安装到 vivo 真机，启动 TotalTime 860ms，无新增崩溃；GitHub 仓库 `morangsu/MyLife` 已确认为 private、main 分支已推送；CI 工作流已提交，但本账号 GitHub Actions 当前被 GitHub 拒绝启动（提示 recent account payments have failed / spending limit 需调整），因此尚无法在 Actions 上实际验证。
 **安全与成熟度加固（Round 49）**：
   - **传输安全策略**：新增 `lib/core/security/url_safety.dart`，AI Base URL 与 WebDAV 地址默认只允许 HTTPS；仅 `localhost` / `127.0.0.1` / `::1` 允许 HTTP 用于本机联调。`AiSettingsPage`、`OpenAiCompatibleClient`、`CloudSyncService._storageFor` 和云同步页保存入口均校验；AI 客户端新增 401/403、429、5xx、超时与网络连接失败的可读错误。
   - **云同步超时保护**：`CloudSyncService` 的 WebDAV/GitHub/Gitee 存储统一使用 `_CloudHttpClient` 包装，请求超时 30 秒，超时 / Socket / ClientException 映射为 `CloudSyncException`，避免同步永久卡在“同步中”。
