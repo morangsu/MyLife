@@ -12,6 +12,7 @@ import '../../../core/theme/widgets.dart';
 import '../../insurance/data/insurance_repository.dart';
 import '../../subscription/data/subscription_repository.dart';
 import '../data/ledger_repository.dart';
+part 'ledger_page_actions.dart';
 
 class _LedgerOverview {
   final LedgerSummary summary;
@@ -59,14 +60,7 @@ class _LedgerPageState extends State<LedgerPage> {
     }
   }
 
-  void _refresh() {
-    if (mounted) {
-      setState(() {
-        _overviewMonth = null;
-        _overviewFuture = null;
-      });
-    }
-  }
+  void _refresh() => LedgerPageActions(this).refreshImpl();
 
   @override
   void dispose() {
@@ -74,39 +68,12 @@ class _LedgerPageState extends State<LedgerPage> {
     super.dispose();
   }
 
-  void _shiftMonth(int delta) {
-    setState(() {
-      final m = _month!;
-      _month = DateTime(m.year, m.month + delta);
-    });
-  }
+  void _shiftMonth(int delta) => LedgerPageActions(this).shiftMonthImpl(delta);
+  Future<_LedgerOverview> _overviewFor(String month) => LedgerPageActions(this).overviewForImpl(month);
+  Future<_LedgerOverview> _loadOverview(String month) async => LedgerPageActions(this).loadOverviewImpl(month);
 
-  Future<_LedgerOverview> _overviewFor(String month) {
-    if (_overviewMonth == month && _overviewFuture != null) return _overviewFuture!;
-    _overviewMonth = month;
-    final f = _loadOverview(month);
-    _overviewFuture = f;
-    return f;
-  }
-
-  Future<_LedgerOverview> _loadOverview(String month) async {
-    final s = _s!;
-    final summary = await s.ledger.summaryForMonth(month);
-    final hist = await s.ledger.budgetHistory(month, months: 1);
-    final budget = hist.isEmpty ? null : hist.first;
-    final subs = await s.subscriptions.watchAll().first;
-    final subStats = SubscriptionRepository.computeStats(subs, now: s.clock.now());
-    final ins = await InsuranceRepository(db: s.db, clock: s.clock, ledger: s.ledger).watchAll().first;
-    final monthIns = ins.where((v) => v.localDate.startsWith('$month-')).toList();
-    final insCents = monthIns.fold<int>(0, (a, v) => a + v.amountCents);
-    return _LedgerOverview(
-      summary: summary,
-      budget: budget,
-      subscriptionCount: subStats.activeCount,
-      subscriptionMonthlyCents: subStats.monthlyCents,
-      insuranceCount: monthIns.length,
-      insuranceCents: insCents,
-    );
+  void applyState(VoidCallback fn) {
+    if (mounted) setState(fn);
   }
 
   @override
