@@ -17,6 +17,7 @@ part 'backup_service_import_merge.dart';
 part 'backup_service_merge.dart';
 part 'backup_import_mappers.dart';
 part 'backup_import_mappers_data.dart';
+part 'backup_import_mappers_post.dart';
 part 'backup_merge_phases.dart';
 
 /// 本地备份（§10.1 / RFC-030）：
