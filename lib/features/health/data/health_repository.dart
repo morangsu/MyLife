@@ -9,6 +9,7 @@ import '../../../core/tags/tag_service.dart';
 import '../domain/food_catalog.dart';
 import '../domain/health_models.dart';
 part 'health_repository_extras.dart';
+part 'health_repository_logs.dart';
 
 /// 健康模块仓储（Round 40）：本地食物库（内置 + 自定义）、饮食/运动记录、每日与 7 日汇总、目标设置。
 /// 饮食日志保存营养快照，历史不随食物库修改而改变；删除走软删（可回收站恢复）。
@@ -168,13 +169,8 @@ class HealthRepository {
 
   // ---------- 饮食记录 ----------
 
-  Future<DietLog?> dietLogById(int id) =>
-      (db.select(db.dietLogs)..where((d) => d.id.equals(id))).getSingleOrNull();
-
-  Future<List<DietLog>> dietLogsForDate(String date) => (db.select(db.dietLogs)
-        ..where((d) => d.localDate.equals(date) & d.deletedAt.isNull())
-        ..orderBy([(d) => OrderingTerm.asc(d.id)]))
-      .get();
+  Future<DietLog?> dietLogById(int id) => HealthRepositoryLogs(this).dietLogByIdImpl(id);
+  Future<List<DietLog>> dietLogsForDate(String date) => HealthRepositoryLogs(this).dietLogsForDateImpl(date);
 
   Future<int> createDietLog({
     required String localDate,
@@ -271,24 +267,10 @@ class HealthRepository {
     scheduleMicrotask(() => onEmbeddingNeeded?.call('diet', id));
   }
 
-  Future<void> softDeleteDietLog(int id) async {
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    await (db.update(db.dietLogs)..where((d) => d.id.equals(id))).write(DietLogsCompanion(
-      deletedAt: Value(nowMs),
-      updatedAt: Value(nowMs),
-    ));
-    scheduleMicrotask(() => onEmbeddingNeeded?.call('diet', id));
-  }
+  Future<void> softDeleteDietLog(int id) => HealthRepositoryLogs(this).softDeleteDietLogImpl(id);
 
-  // ---------- 运动记录 ----------
-
-  Future<ExerciseLog?> exerciseLogById(int id) =>
-      (db.select(db.exerciseLogs)..where((e) => e.id.equals(id))).getSingleOrNull();
-
-  Future<List<ExerciseLog>> exerciseLogsForDate(String date) => (db.select(db.exerciseLogs)
-        ..where((e) => e.localDate.equals(date) & e.deletedAt.isNull())
-        ..orderBy([(e) => OrderingTerm.asc(e.id)]))
-      .get();
+  Future<ExerciseLog?> exerciseLogById(int id) => HealthRepositoryLogs(this).exerciseLogByIdImpl(id);
+  Future<List<ExerciseLog>> exerciseLogsForDate(String date) => HealthRepositoryLogs(this).exerciseLogsForDateImpl(date);
 
   Future<int> createExerciseLog({
     required String localDate,
@@ -373,16 +355,7 @@ class HealthRepository {
     scheduleMicrotask(() => onEmbeddingNeeded?.call('exercise', id));
   }
 
-  Future<void> softDeleteExerciseLog(int id) async {
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    await (db.update(db.exerciseLogs)..where((e) => e.id.equals(id))).write(ExerciseLogsCompanion(
-      deletedAt: Value(nowMs),
-      updatedAt: Value(nowMs),
-    ));
-    scheduleMicrotask(() => onEmbeddingNeeded?.call('exercise', id));
-  }
-
-  // ---------- 汇总 ----------
+  Future<void> softDeleteExerciseLog(int id) => HealthRepositoryLogs(this).softDeleteExerciseLogImpl(id);
 
   Future<DietDaySummary> dietSummary(String date) => HealthRepositorySummaries(this).dietSummaryImpl(date);
   Future<ExerciseDaySummary> exerciseSummary(String date) => HealthRepositorySummaries(this).exerciseSummaryImpl(date);
