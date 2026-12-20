@@ -18,6 +18,8 @@ import 'cloud_sync_store.dart';
 export 'cloud_sync_store.dart';
 
 part 'cloud_sync_storage.dart';
+part 'cloud_sync_storage_github.dart';
+part 'cloud_sync_storage_gitee.dart';
 part 'cloud_sync_service_keys.dart';
 part 'cloud_sync_service_sync.dart';
 
