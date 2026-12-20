@@ -28,10 +28,11 @@ void reminderBackgroundDispatcher() {
       if (task == periodicSyncTask) {
         try {
           await runBackgroundCloudSync(db, clock);
+          return true;
         } catch (e) {
           debugPrint('periodic cloud sync failed: $e');
+          return false;
         }
-        return true;
       }
       final catchUp = CatchUpService(
         db: db,

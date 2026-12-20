@@ -198,6 +198,13 @@ class _AttachmentSectionState extends State<AttachmentSection> {
     final tempFiles = <File>[];
     final renderer = widget.renderer ?? const PdfRenderService();
     final recognizeImage = widget.recognizer ?? OcrEngine.instance.recognize;
+    final confidenceSamples = <double>[];
+    void collectConfidence(OcrResult res) {
+      for (final b in res.blocks) {
+        if (b.text.trim().isNotEmpty) confidenceSamples.add(b.confidence);
+      }
+    }
+    double? averageConfidence() => confidenceSamples.isEmpty ? null : confidenceSamples.reduce((a, b) => a + b) / confidenceSamples.length;
     try {
       if (a.mime.startsWith('image/')) {
         final imagePath = await s.attachments.writePreview(a);
@@ -206,13 +213,14 @@ class _AttachmentSectionState extends State<AttachmentSection> {
         final res = await recognizeImage(imagePath);
         if (_ocrCancel) throw StateError('已取消识别');
         if (!res.ok) throw StateError(res.error ?? '未识别到有效文字');
+        collectConfidence(res);
         final text = res.text.trim();
         if (text.isEmpty) throw StateError('未识别到有效文字');
         final fields = DocumentFieldParser.parse(widget.ownerType, text);
         if (!mounted) return;
         final apply = await showDialog<bool>(
           context: context,
-          builder: (_) => _OcrResultDialog(ownerType: widget.ownerType, fileName: a.fileName, text: text, fields: fields),
+          builder: (_) => _OcrResultDialog(ownerType: widget.ownerType, fileName: a.fileName, text: text, fields: fields, confidence: averageConfidence()),
         );
         if (apply == true && !fields.isEmpty) {
           await _applyFields(s, fields);
@@ -241,6 +249,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
         tempFiles.add(pngFile);
         final res = await recognizeImage(pngFile.path);
         if (!res.ok) continue;
+        collectConfidence(res);
         final pageText = res.text.trim();
         if (pageText.isNotEmpty) {
           texts.add(limit > 1 ? '—— 第 ${page + 1} 页 ——\n$pageText' : pageText);
@@ -255,7 +264,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
       if (!mounted) return;
       final apply = await showDialog<bool>(
         context: context,
-        builder: (_) => _OcrResultDialog(ownerType: widget.ownerType, fileName: a.fileName, text: text, fields: fields),
+        builder: (_) => _OcrResultDialog(ownerType: widget.ownerType, fileName: a.fileName, text: text, fields: fields, confidence: averageConfidence()),
       );
       if (apply == true && !fields.isEmpty) {
         await _applyFields(s, fields);
@@ -412,11 +421,13 @@ class _OcrResultDialog extends StatelessWidget {
   final String fileName;
   final String text;
   final ExtractedDocFields fields;
-  const _OcrResultDialog({required this.ownerType, required this.fileName, required this.text, required this.fields});
+  final double? confidence;
+  const _OcrResultDialog({required this.ownerType, required this.fileName, required this.text, required this.fields, this.confidence});
 
   @override
   Widget build(BuildContext context) {
     final lines = fields.linesFor(ownerType);
+    final cs = Theme.of(context).colorScheme;
     return AlertDialog(
       title: Text('识别结果 · $fileName', maxLines: 2, overflow: TextOverflow.ellipsis),
       content: SizedBox(
@@ -430,6 +441,13 @@ class _OcrResultDialog extends StatelessWidget {
                 const SizedBox(height: 4),
                 for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text('• $l', style: const TextStyle(fontSize: 13))),
                 const Divider(height: 18),
+              ],
+              if (confidence != null) ...[
+                Text(
+                  confidence! < 0.8 ? '识别置信度较低（${(confidence! * 100).round()}%），请重点核对字段' : '识别平均置信度：${(confidence! * 100).round()}%',
+                  style: TextStyle(fontSize: 12, color: confidence! < 0.8 ? cs.error : cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 6),
               ],
               const Text('OCR 文本', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),

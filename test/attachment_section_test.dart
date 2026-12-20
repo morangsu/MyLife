@@ -250,6 +250,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('识别结果 · 多页发票.pdf'), findsOneWidget);
+    expect(find.textContaining('识别平均置信度'), findsOneWidget);
     expect(find.textContaining('购买方：上海星河科技有限公司'), findsOneWidget);
     expect(find.textContaining('销售方：北京云帆商贸有限公司'), findsOneWidget);
     expect(find.textContaining('税额：13.00 元'), findsOneWidget);
@@ -398,7 +399,7 @@ void main() {
           blocks: const [
             OcrBlock(
               text: '电子发票（普通发票）\n发票号码：24312000000123456789\n购买方信息\n名称：上海星河科技有限公司\n销售方信息\n名称：北京云帆商贸有限公司\n合计\n¥100.00\n¥13.00',
-              confidence: 0.95,
+              confidence: 0.5,
               left: 0,
               top: 0,
               right: 10,
@@ -425,6 +426,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('识别结果 · 发票图片.png'), findsOneWidget);
+    expect(find.textContaining('识别置信度较低'), findsOneWidget);
     expect(find.textContaining('购买方：上海星河科技有限公司'), findsOneWidget);
     expect(find.textContaining('销售方：北京云帆商贸有限公司'), findsOneWidget);
     expect(find.textContaining('税额：13.00 元'), findsOneWidget);

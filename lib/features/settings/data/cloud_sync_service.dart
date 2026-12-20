@@ -400,11 +400,14 @@ class GiteeStorage implements CloudStorage, CloudObjectStorage {
   final String path;
   GiteeStorage(this.client, {required this.token, required this.repo, required this.branch, required this.path});
 
+  Map<String, String> get _auth => {'Authorization': 'token $token'};
+  Map<String, String> get _jsonHeaders => {..._auth, 'Content-Type': 'application/json'};
+
   Uri _apiUriFor(String p) => Uri.parse('https://gitee.com/api/v5/repos/$repo/contents/$p');
 
   Future<Map<String, dynamic>?> _metaFor(String p) async {
-    final uri = _apiUriFor(p).replace(queryParameters: {'access_token': token, 'ref': branch});
-    final res = await client.get(uri);
+    final uri = _apiUriFor(p).replace(queryParameters: {'ref': branch});
+    final res = await client.get(uri, headers: _auth);
     if (res.statusCode == 404) return null;
     if (res.statusCode != 200) throw CloudSyncException('Gitee 读取失败（HTTP ${res.statusCode}）');
     final decoded = jsonDecode(utf8.decode(res.bodyBytes));
@@ -439,7 +442,7 @@ class GiteeStorage implements CloudStorage, CloudObjectStorage {
     if (content != null) bytes = base64Decode(content.replaceAll(RegExp(r'\s'), ''));
     final mismatch = bytes == null || (size is int && bytes.length != size);
     if (mismatch && sha != null) {
-      final res = await client.get(Uri.parse('https://gitee.com/api/v5/repos/$repo/git/blobs/$sha').replace(queryParameters: {'access_token': token}));
+      final res = await client.get(Uri.parse('https://gitee.com/api/v5/repos/$repo/git/blobs/$sha'), headers: _auth);
       if (res.statusCode != 200) throw CloudSyncException('Gitee blob 读取失败（HTTP ${res.statusCode}）');
       final bm = jsonDecode(utf8.decode(res.bodyBytes));
       final bc = bm is Map ? bm['content'] as String? : null;
@@ -459,15 +462,14 @@ class GiteeStorage implements CloudStorage, CloudObjectStorage {
   Future<void> _uploadPath(String p, Uint8List bytes, String message) async {
     final meta = await _metaFor(p);
     final body = <String, dynamic>{
-      'access_token': token,
       'content': base64Encode(bytes),
       'message': message,
       'branch': branch,
       if (meta != null && meta['sha'] != null) 'sha': meta['sha'],
     };
     final res = meta == null
-        ? await client.post(_apiUriFor(p), headers: {'Content-Type': 'application/json'}, body: jsonEncode(body))
-        : await client.put(_apiUriFor(p), headers: {'Content-Type': 'application/json'}, body: jsonEncode(body));
+        ? await client.post(_apiUriFor(p), headers: _jsonHeaders, body: jsonEncode(body))
+        : await client.put(_apiUriFor(p), headers: _jsonHeaders, body: jsonEncode(body));
     if (res.statusCode != 200 && res.statusCode != 201) {
       throw CloudSyncException('Gitee 上传失败（HTTP ${res.statusCode}）');
     }
@@ -477,15 +479,14 @@ class GiteeStorage implements CloudStorage, CloudObjectStorage {
   Future<bool> writeObjectCas(String name, Uint8List bytes, String? expectedVersion) async {
     final p = '$path.d/$name';
     final body = <String, dynamic>{
-      'access_token': token,
       'content': base64Encode(bytes),
       'message': 'Update MyLife sync $name',
       'branch': branch,
       if (expectedVersion != null) 'sha': expectedVersion,
     };
     final res = expectedVersion == null
-        ? await client.post(_apiUriFor(p), headers: {'Content-Type': 'application/json'}, body: jsonEncode(body))
-        : await client.put(_apiUriFor(p), headers: {'Content-Type': 'application/json'}, body: jsonEncode(body));
+        ? await client.post(_apiUriFor(p), headers: _jsonHeaders, body: jsonEncode(body))
+        : await client.put(_apiUriFor(p), headers: _jsonHeaders, body: jsonEncode(body));
     if (res.statusCode == 400 || res.statusCode == 409 || res.statusCode == 422) return false;
     if (res.statusCode != 200 && res.statusCode != 201) {
       throw CloudSyncException('Gitee 条件写入失败（HTTP ${res.statusCode}）');
@@ -500,9 +501,9 @@ class GiteeStorage implements CloudStorage, CloudObjectStorage {
     if (meta == null) return true;
     final sha = meta['sha'] as String?;
     if (sha == null) return false;
-    final body = {'access_token': token, 'message': 'Delete MyLife sync $name', 'sha': sha, 'branch': branch};
+    final body = {'message': 'Delete MyLife sync $name', 'sha': sha, 'branch': branch};
     final req = http.Request('DELETE', _apiUriFor(p))
-      ..headers.addAll({'Content-Type': 'application/json'})
+      ..headers.addAll(_jsonHeaders)
       ..body = jsonEncode(body);
     final res = await http.Response.fromStream(await client.send(req));
     return res.statusCode == 200 || res.statusCode == 204 || res.statusCode == 404;

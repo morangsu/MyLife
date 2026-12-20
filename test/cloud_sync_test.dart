@@ -192,19 +192,20 @@ void main() {
     await target.close();
   });
 
-  test('Gitee：同步密钥 v3 首次 POST 创建 → 再次 PUT 带 sha → 下载还原；令牌在请求体', () async {
+  test('Gitee：同步密钥 v3 首次 POST 创建 → 再次 PUT 带 sha → 下载还原；令牌在 Authorization 头', () async {
     Uint8List? stored;
     var sha = '';
     final methods = <String>[];
     final mock = MockClient((req) async {
       methods.add(req.method);
+      expect(req.headers['Authorization'] ?? req.headers['authorization'], 'token gitee_tok');
+      expect(req.url.queryParameters.containsKey('access_token'), isFalse);
       if (req.method == 'GET') {
-        expect(req.url.queryParameters['access_token'], 'gitee_tok');
         if (stored == null) return http.Response('{}', 404);
         return http.Response(jsonEncode({'sha': sha, 'content': base64Encode(stored!)}), 200);
       }
       final body = jsonDecode(req.body) as Map<String, dynamic>;
-      expect(body['access_token'], 'gitee_tok');
+      expect(body.containsKey('access_token'), isFalse);
       expect(body['branch'], 'master');
       stored = base64Decode(body['content'] as String);
       if (req.method == 'POST') {

@@ -123,6 +123,8 @@ void main() {
     // Gitee
     final geDelete = <Map<String, dynamic>>[];
     final ge = MockClient((req) async {
+      expect(req.headers['Authorization'] ?? req.headers['authorization'], 'token t');
+      expect(req.url.queryParameters.containsKey('access_token'), isFalse);
       if (req.method == 'GET') {
         return http.Response(jsonEncode({'content': base64Encode([5]), 'size': 1, 'sha': 'ge1'}), 200);
       }
@@ -131,7 +133,9 @@ void main() {
         return http.Response('', body['sha'] == 'old' ? 400 : 200);
       }
       if (req.method == 'DELETE') {
-        geDelete.add((jsonDecode(req.body) as Map).cast<String, dynamic>());
+        final delBody = (jsonDecode(req.body) as Map).cast<String, dynamic>();
+        expect(delBody.containsKey('access_token'), isFalse);
+        geDelete.add(delBody);
         return http.Response('', 204);
       }
       return http.Response('', 404);
@@ -151,14 +155,16 @@ void main() {
       final marker = '/contents/';
       final idx = req.url.path.indexOf(marker);
       final p = Uri.decodeComponent(req.url.path.substring(idx + marker.length));
+      expect(req.headers['Authorization'] ?? req.headers['authorization'], 'token tok');
+      expect(req.url.queryParameters.containsKey('access_token'), isFalse);
       if (req.method == 'GET') {
-        expect(req.url.queryParameters['access_token'], 'tok');
         final b = store[p];
         if (b == null) return http.Response('[]', 200, headers: {'content-type': 'application/json'});
         return http.Response(jsonEncode({'content': base64Encode(b), 'size': b.length, 'sha': 's'}), 200, headers: {'content-type': 'application/json'});
       }
       if (req.method == 'POST' || req.method == 'PUT') {
         final body = jsonDecode(req.body) as Map<String, dynamic>;
+        expect(body.containsKey('access_token'), isFalse);
         store[p] = base64Decode(body['content'] as String);
         return http.Response(jsonEncode({'sha': 'new'}), 201);
       }
