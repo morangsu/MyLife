@@ -141,14 +141,14 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
       if (!mounted) return;
       setState(() => _cfg = cfg);
     } catch (e) {
-      _snack('保存失败：$e');
+      _snack('${AppStrings.of(context).tr('保存失败：')}$e');
     }
   }
 
   Future<void> _save() async {
     final s = _s!;
     if (_cfg.provider == 'webdav' && _webdavUrl.text.trim().isNotEmpty && !isTlsOrLoopbackUrl(_webdavUrl.text)) {
-      _snack('WebDAV 地址必须使用 HTTPS（仅 localhost / 127.0.0.1 允许 HTTP）');
+      _snack(AppStrings.of(context).tr('WebDAV 地址必须使用 HTTPS（仅 localhost / 127.0.0.1 允许 HTTP）'));
       return;
     }
     setState(() => _busy = true);
@@ -168,10 +168,10 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
         _cfg = cfg;
         _busy = false;
       });
-      _snack('云同步配置已保存（密钥/Token 仅存系统安全存储）');
+      _snack(AppStrings.of(context).tr('云同步配置已保存（密钥/Token 仅存系统安全存储）'));
     } catch (e) {
       if (mounted) setState(() => _busy = false);
-      _snack('保存失败：$e');
+      _snack('${AppStrings.of(context).tr('保存失败：')}$e');
     }
   }
 
@@ -189,7 +189,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
   Future<void> _copyKey() async {
     final key = _syncKeyText;
     if (key == null) return;
-    await _copySecret(key, '已复制同步密钥；60 秒后自动清除剪贴板');
+    await _copySecret(key, AppStrings.of(context).tr('已复制同步密钥；60 秒后自动清除剪贴板'));
   }
 
   Future<void> _clearConfig() async {
@@ -197,14 +197,14 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('清除云同步配置与凭据？'),
-        content: const Text('将关闭云同步并清除本机保存的 WebDAV 密码、GitHub/Gitee 令牌和旧版口令；同步密钥与远端已有加密文件不会删除。'),
+        title: Text(AppStrings.of(context).tr('清除云同步配置与凭据？')),
+        content: Text(AppStrings.of(context).tr('将关闭云同步并清除本机保存的 WebDAV 密码、GitHub/Gitee 令牌和旧版口令；同步密钥与远端已有加密文件不会删除。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('确认清除'),
+            child: Text(AppStrings.of(context).tr('确认清除')),
           ),
         ],
       ),
@@ -231,10 +231,10 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
         _lastUploadText = null;
         _busy = false;
       });
-      _snack('已清除云同步配置与凭据（同步密钥保留）');
+      _snack(AppStrings.of(context).tr('已清除云同步配置与凭据（同步密钥保留）'));
     } catch (e) {
       if (mounted) setState(() => _busy = false);
-      _snack('清除失败：$e');
+      _snack('${AppStrings.of(context).tr('清除失败：')}$e');
     }
   }
 
@@ -246,7 +246,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
     } catch (_) {}
     if (!mounted) return;
     if (_conflicts.isEmpty) {
-      _snack('当前没有同步冲突记录');
+      _snack(AppStrings.of(context).tr('当前没有同步冲突记录'));
       return;
     }
     final list = _conflicts;
@@ -283,7 +283,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
       body: SafeArea(
         child: Column(
           children: [
-            const PageHeader(title: '云同步', subtitle: 'WebDAV / GitHub / Gitee · 随机密钥 + AES-256-GCM 端侧加密', showBack: true),
+            PageHeader(title: AppStrings.of(context).tr('云同步'), subtitle: AppStrings.of(context).tr('WebDAV / GitHub / Gitee · 随机密钥 + AES-256-GCM 端侧加密'), showBack: true),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -296,13 +296,13 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                             children: [
                               Row(
                                 children: [
-                                  Expanded(child: Text('云同步开关', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text))),
-                                  PaperBadge(label: _cfg.enabled ? '已开启' : '未开启', kind: _cfg.enabled ? BadgeKind.ok : BadgeKind.neutral),
+                                  Expanded(child: Text(AppStrings.of(context).tr('云同步开关'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text))),
+                                  PaperBadge(label: _cfg.enabled ? AppStrings.of(context).tr('已开启') : AppStrings.of(context).tr('未开启'), kind: _cfg.enabled ? BadgeKind.ok : BadgeKind.neutral),
                                   const SizedBox(width: 6),
                                   Switch(value: _cfg.enabled, onChanged: _busy ? null : _toggle),
                                 ],
                               ),
-                              Text('开启后才能上传/恢复。远端只保存加密后的 .backup 容器；同步密钥、密码、Token 仅存本机系统安全存储，不写入普通配置、日志或导出。', style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.hint)),
+                              Text(AppStrings.of(context).tr('开启后才能上传/恢复。远端只保存加密后的 .backup 容器；同步密钥、密码、Token 仅存本机系统安全存储，不写入普通配置、日志或导出。'), style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.hint)),
                             ],
                           ),
                         ),
@@ -316,8 +316,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                                 children: [
                                   Icon(Icons.key_outlined, size: 17, color: t.colors.accentStrong),
                                   const SizedBox(width: 6),
-                                  Expanded(child: Text('同步密钥（应用生成 · 256-bit）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.colors.accentStrong))),
-                                  const PaperBadge(label: '高熵随机', kind: BadgeKind.accent),
+                                  Expanded(child: Text(AppStrings.of(context).tr('同步密钥（应用生成 · 256-bit）'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.colors.accentStrong))),
+                                  PaperBadge(label: AppStrings.of(context).tr('高熵随机'), kind: BadgeKind.accent),
                                 ],
                               ),
                               const SizedBox(height: 8),
@@ -332,7 +332,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                                   ),
                                 )
                               else
-                                Text('同步密钥尚未生成', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                Text(AppStrings.of(context).tr('同步密钥尚未生成'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               const SizedBox(height: 8),
                               Wrap(
                                 spacing: 8,
@@ -341,37 +341,37 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                                   OutlinedButton.icon(
                                     onPressed: keyText == null ? null : () => setState(() => _showSyncKey = !_showSyncKey),
                                     icon: Icon(_showSyncKey ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 16),
-                                    label: Text(_showSyncKey ? '隐藏密钥' : '显示密钥'),
+                                    label: Text(_showSyncKey ? AppStrings.of(context).tr('隐藏密钥') : AppStrings.of(context).tr('显示密钥')),
                                   ),
                                   FilledButton.icon(
                                     onPressed: _busy || keyText == null ? null : _showQr,
                                     icon: const Icon(Icons.qr_code_2, size: 16),
-                                    label: const Text('显示二维码'),
+                                    label: Text(AppStrings.of(context).tr('显示二维码')),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: _busy || keyText == null ? null : _copyKey,
                                     icon: const Icon(Icons.copy, size: 16),
-                                    label: const Text('复制密钥'),
+                                    label: Text(AppStrings.of(context).tr('复制密钥')),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: _busy ? null : _scanImport,
                                     icon: const Icon(Icons.qr_code_scanner, size: 16),
-                                    label: const Text('扫码导入'),
+                                    label: Text(AppStrings.of(context).tr('扫码导入')),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: _busy ? null : _pasteImport,
                                     icon: const Icon(Icons.content_paste, size: 16),
-                                    label: const Text('粘贴导入'),
+                                    label: Text(AppStrings.of(context).tr('粘贴导入')),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: _busy ? null : _regenerateKey,
                                     icon: const Icon(Icons.autorenew, size: 16),
-                                    label: const Text('重新生成'),
+                                    label: Text(AppStrings.of(context).tr('重新生成')),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 8),
-                              Text('新设备扫码或粘贴同一密钥即可恢复云备份；密钥不随备份/配置导出，丢失后无法解密云备份。重新生成不会让远端旧版本（含 GitHub/Gitee 历史提交）失效。', style: TextStyle(fontSize: 11, height: 1.6, color: t.colors.hint)),
+                              Text(AppStrings.of(context).tr('新设备扫码或粘贴同一密钥即可恢复云备份；密钥不随备份/配置导出，丢失后无法解密云备份。重新生成不会让远端旧版本（含 GitHub/Gitee 历史提交）失效。'), style: TextStyle(fontSize: 11, height: 1.6, color: t.colors.hint)),
                             ],
                           ),
                         ),
@@ -380,7 +380,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('同步服务与配置', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                              Text(AppStrings.of(context).tr('同步服务与配置'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                               const SizedBox(height: 8),
                               Wrap(
                                 spacing: 8,
@@ -392,26 +392,26 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                               ),
                               const SizedBox(height: 10),
                               if (_cfg.provider == 'webdav') ...[
-                                _field(_webdavUrl, 'WebDAV 地址', hint: 'https://dav.example.com/remote.php/dav/files/me'),
-                                _field(_webdavPath, '远端路径', hint: 'mylife/latest.backup'),
-                                _field(_webdavUser, '用户名'),
-                                _field(_webdavPass, '密码（已保存则留空保持）', obscure: true),
+                                _field(_webdavUrl, AppStrings.of(context).tr('WebDAV 地址'), hint: 'https://dav.example.com/remote.php/dav/files/me'),
+                                _field(_webdavPath, AppStrings.of(context).tr('远端路径'), hint: 'mylife/latest.backup'),
+                                _field(_webdavUser, AppStrings.of(context).tr('用户名')),
+                                _field(_webdavPass, AppStrings.of(context).tr('密码（已保存则留空保持）'), obscure: true),
                               ] else if (_cfg.provider == 'github') ...[
-                                _field(_ghRepo, '仓库（owner/repo）'),
-                                _field(_ghBranch, '分支', hint: 'main'),
-                                _field(_ghPath, '文件路径', hint: 'mylife/latest.backup'),
-                                _field(_ghToken, 'Personal Access Token（已保存则留空保持）', obscure: true),
+                                _field(_ghRepo, AppStrings.of(context).tr('仓库（owner/repo）')),
+                                _field(_ghBranch, AppStrings.of(context).tr('分支'), hint: 'main'),
+                                _field(_ghPath, AppStrings.of(context).tr('文件路径'), hint: 'mylife/latest.backup'),
+                                _field(_ghToken, AppStrings.of(context).tr('Personal Access Token（已保存则留空保持）'), obscure: true),
                               ] else ...[
-                                _field(_gteeRepo, '仓库（owner/repo）'),
-                                _field(_gteeBranch, '分支', hint: 'master'),
-                                _field(_gteePath, '文件路径', hint: 'mylife/latest.backup'),
-                                _field(_gteeToken, '私人令牌（已保存则留空保持）', obscure: true),
+                                _field(_gteeRepo, AppStrings.of(context).tr('仓库（owner/repo）')),
+                                _field(_gteeBranch, AppStrings.of(context).tr('分支'), hint: 'master'),
+                                _field(_gteePath, AppStrings.of(context).tr('文件路径'), hint: 'mylife/latest.backup'),
+                                _field(_gteeToken, AppStrings.of(context).tr('私人令牌（已保存则留空保持）'), obscure: true),
                               ],
-                              Text('加密：同步密钥 256-bit → HKDF-SHA256（随机盐）→ AES-256-GCM（随机 nonce）；密钥/Token 仅存本机安全存储。', style: TextStyle(fontSize: 11, color: t.colors.hint)),
+                              Text(AppStrings.of(context).tr('加密：同步密钥 256-bit → HKDF-SHA256（随机盐）→ AES-256-GCM（随机 nonce）；密钥/Token 仅存本机安全存储。'), style: TextStyle(fontSize: 11, color: t.colors.hint)),
                               const SizedBox(height: 10),
                               FilledButton(
                                 onPressed: _busy ? null : _save,
-                                child: Text(_busy ? '处理中…' : '保存配置'),
+                                child: Text(_busy ? AppStrings.of(context).tr('处理中…') : AppStrings.of(context).tr('保存配置')),
                               ),
                             ],
                           ),
@@ -448,9 +448,9 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text('自动同步（增量）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                                            Text(AppStrings.of(context).tr('自动同步（增量）'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                                             const SizedBox(height: 3),
-                                            Text('启动后自动同步一次；更改合并 10 秒窗口（最长 60 秒）再上传；手动上传/恢复仍可用。', style: TextStyle(fontSize: 11.5, height: 1.5, color: t.colors.hint)),
+                                            Text(AppStrings.of(context).tr('启动后自动同步一次；更改合并 10 秒窗口（最长 60 秒）再上传；手动上传/恢复仍可用。'), style: TextStyle(fontSize: 11.5, height: 1.5, color: t.colors.hint)),
                                           ],
                                         ),
                                       ),
@@ -465,10 +465,10 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                                     children: [
                                       OutlinedButton(
                                         onPressed: (_busy || st.state == AutoSyncState.syncing) ? null : () => _s!.autoSync.syncNow(),
-                                        child: const Text('立即同步增量'),
+                                        child: Text(AppStrings.of(context).tr('立即同步增量')),
                                       ),
                                       if (st.state == AutoSyncState.error)
-                                        TextButton(onPressed: () => _s!.autoSync.syncNow(), child: const Text('重试')),
+                                        TextButton(onPressed: () => _s!.autoSync.syncNow(), child: Text(AppStrings.of(context).tr('重试'))),
                                     ],
                                   ),
                                 ],
@@ -481,15 +481,15 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('后台周期同步（WorkManager）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                              Text(AppStrings.of(context).tr('后台周期同步（WorkManager）'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                               const SizedBox(height: 6),
-                              Text('每 15 分钟尝试一次（系统可能延迟或清理任务）；回到前台会幂等补回周期任务。后台结果记录在本机数据库，不保存密钥或令牌。', style: TextStyle(fontSize: 11.5, height: 1.5, color: t.colors.hint)),
+                              Text(AppStrings.of(context).tr('每 15 分钟尝试一次（系统可能延迟或清理任务）；回到前台会幂等补回周期任务。后台结果记录在本机数据库，不保存密钥或令牌。'), style: TextStyle(fontSize: 11.5, height: 1.5, color: t.colors.hint)),
                               const SizedBox(height: 6),
-                              Text(_bg.lastAttemptAt == null ? '尚无后台同步记录' : '最近后台尝试：${_timeText(_bg.lastAttemptAt)}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                              Text(_bg.lastAttemptAt == null ? AppStrings.of(context).tr('尚无后台同步记录') : '${AppStrings.of(context).tr('最近后台尝试：')}${_timeText(_bg.lastAttemptAt)}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               if (_bg.lastSuccessAt != null)
-                                Text('最近后台成功：${_timeText(_bg.lastSuccessAt)}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                Text('${AppStrings.of(context).tr('最近后台成功：')}${_timeText(_bg.lastSuccessAt)}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               if (_bg.lastError != null)
-                                Text('最近后台错误：${_bg.lastError}', style: TextStyle(fontSize: 12, color: t.colors.danger)),
+                                Text('${AppStrings.of(context).tr('最近后台错误：')}${_bg.lastError}', style: TextStyle(fontSize: 12, color: t.colors.danger)),
                             ],
                           ),
                         ),
@@ -499,12 +499,12 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('最近同步冲突（${_conflicts.length}）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                                Text('${AppStrings.of(context).tr('最近同步冲突（')}${_conflicts.length}）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                                 const SizedBox(height: 6),
-                                Text('最近一次增量同步中双方同时修改的字段已按设备版本决胜；可查看详细记录，下一次无冲突同步后会清空。', style: TextStyle(fontSize: 11.5, height: 1.5, color: t.colors.hint)),
+                                Text(AppStrings.of(context).tr('最近一次增量同步中双方同时修改的字段已按设备版本决胜；可查看详细记录，下一次无冲突同步后会清空。'), style: TextStyle(fontSize: 11.5, height: 1.5, color: t.colors.hint)),
                                 Align(
                                   alignment: Alignment.centerRight,
-                                  child: TextButton(onPressed: _showConflicts, child: const Text('查看冲突详情')),
+                                  child: TextButton(onPressed: _showConflicts, child: Text(AppStrings.of(context).tr('查看冲突详情'))),
                                 ),
                               ],
                             ),
@@ -515,30 +515,30 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('上传与恢复', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                              Text(AppStrings.of(context).tr('上传与恢复'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                               const SizedBox(height: 6),
-                              Text(_lastUploadText == null ? '尚未上传过' : '上次上传：$_lastUploadText', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                              Text(_lastUploadText == null ? AppStrings.of(context).tr('尚未上传过') : '${AppStrings.of(context).tr('上次上传：')}$_lastUploadText', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               const SizedBox(height: 10),
                               Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
                                 children: [
-                                  FilledButton(onPressed: _busy ? null : _upload, child: const Text('上传加密备份')),
-                                  OutlinedButton(onPressed: _busy ? null : () => _cloudRestore(merge: true), child: const Text('合并恢复')),
-                                  OutlinedButton(onPressed: _busy ? null : () => _cloudRestore(merge: false), child: const Text('覆盖恢复')),
+                                  FilledButton(onPressed: _busy ? null : _upload, child: Text(AppStrings.of(context).tr('上传加密备份'))),
+                                  OutlinedButton(onPressed: _busy ? null : () => _cloudRestore(merge: true), child: Text(AppStrings.of(context).tr('合并恢复'))),
+                                  OutlinedButton(onPressed: _busy ? null : () => _cloudRestore(merge: false), child: Text(AppStrings.of(context).tr('覆盖恢复'))),
                                 ],
                               ),
                               const SizedBox(height: 2),
                               TextButton(
                                 onPressed: _busy ? null : _legacyRestore,
-                                child: const Text('旧版口令恢复（兼容）', style: TextStyle(fontSize: 12)),
+                                child: Text(AppStrings.of(context).tr('旧版口令恢复（兼容）'), style: const TextStyle(fontSize: 12)),
                               ),
                               TextButton(
                                 onPressed: _busy ? null : _clearConfig,
                                 style: TextButton.styleFrom(foregroundColor: t.colors.danger),
-                                child: const Text('清除同步配置与凭据', style: TextStyle(fontSize: 12)),
+                                child: Text(AppStrings.of(context).tr('清除同步配置与凭据'), style: const TextStyle(fontSize: 12)),
                               ),
-                              Text('合并恢复按自然键去重，不删除本机现有数据；覆盖恢复为整库替换（失败回滚）。', style: TextStyle(fontSize: 11, color: t.colors.hint)),
+                              Text(AppStrings.of(context).tr('合并恢复按自然键去重，不删除本机现有数据；覆盖恢复为整库替换（失败回滚）。'), style: TextStyle(fontSize: 11, color: t.colors.hint)),
                             ],
                           ),
                         ),
