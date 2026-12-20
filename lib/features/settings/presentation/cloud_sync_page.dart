@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/security/url_safety.dart';
 import '../../../core/theme/tokens.dart';
