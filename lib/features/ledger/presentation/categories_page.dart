@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
@@ -43,11 +44,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('新增分类'),
-        content: TextField(controller: ctrl, decoration: const InputDecoration(hintText: '分类名称')),
+        title: Text(AppStrings.of(context).tr('新增分类')),
+        content: TextField(controller: ctrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('分类名称'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('保存'))),
         ],
       ),
     );
@@ -66,11 +67,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('重命名分类'),
-        content: TextField(controller: ctrl, decoration: const InputDecoration(hintText: '分类名称')),
+        title: Text(AppStrings.of(context).tr('重命名分类')),
+        content: TextField(controller: ctrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('分类名称'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('保存'))),
         ],
       ),
     );
@@ -93,9 +94,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
         child: Column(
           children: [
             PageHeader(
-              title: '分类管理',
+              title: AppStrings.of(context).tr('分类管理'),
               showBack: true,
-              actions: [IconButton(onPressed: _add, icon: const Icon(Icons.add), tooltip: '新增分类')],
+              actions: [IconButton(onPressed: _add, icon: const Icon(Icons.add), tooltip: AppStrings.of(context).tr('新增分类'))],
             ),
             Expanded(
               child: StreamBuilder<List<Category>>(
@@ -107,10 +108,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   final list = snap.data!;
                   if (list.isEmpty) {
                     return EmptyState(
-                      title: '还没有分类',
-                      hint: '先建一个分类，记账时就能选择',
+                      title: AppStrings.of(context).tr('还没有分类'),
+                      hint: AppStrings.of(context).tr('先建一个分类，记账时就能选择'),
                       icon: Icons.category_outlined,
-                      action: FilledButton(onPressed: _add, child: const Text('新增分类')),
+                      action: FilledButton(onPressed: _add, child: Text(AppStrings.of(context).tr('新增分类'))),
                     );
                   }
                   return ListView(
@@ -130,11 +131,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(c.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.archivedAt != null ? t.colors.hint : t.colors.text)),
-                                          if (c.archivedAt != null) Text('已归档', style: TextStyle(fontSize: 11, color: t.colors.hint)),
+                                          if (c.archivedAt != null) Text(AppStrings.of(context).tr('已归档'), style: TextStyle(fontSize: 11, color: t.colors.hint)),
                                         ],
                                       ),
                                     ),
-                                    TextButton(onPressed: () => _rename(c), child: const Text('重命名', style: TextStyle(fontSize: 12))),
+                                    TextButton(onPressed: () => _rename(c), child: Text(AppStrings.of(context).tr('重命名'), style: const TextStyle(fontSize: 12))),
                                     if (c.archivedAt == null)
                                       TextButton(
                                         onPressed: () async {
@@ -142,7 +143,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                           s.notifyChanged();
                                         },
                                         style: TextButton.styleFrom(foregroundColor: t.colors.danger),
-                                        child: const Text('归档', style: TextStyle(fontSize: 12)),
+                                        child: Text(AppStrings.of(context).tr('归档'), style: const TextStyle(fontSize: 12)),
                                       ),
                                   ],
                                 ),
@@ -151,7 +152,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text('归档后该分类不再可选，历史记录保留分类名。', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                      Text(AppStrings.of(context).tr('归档后该分类不再可选，历史记录保留分类名。'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: t.colors.hint)),
                     ],
                   );
                 },

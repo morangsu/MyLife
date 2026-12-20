@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/tags/tag_service.dart';
 import '../../../core/theme/tokens.dart';
@@ -114,7 +115,7 @@ class _JournalEditPageState extends State<JournalEditPage> with WidgetsBindingOb
       }
     });
     if (restored) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已恢复上次未保存的草稿')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('已恢复上次未保存的草稿'))));
     }
   }
 
@@ -197,12 +198,12 @@ class _JournalEditPageState extends State<JournalEditPage> with WidgetsBindingOb
     final action = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('有未保存的改动'),
-        content: const Text('草稿会自动保留在本机，离开前也可以直接保存。'),
+        title: Text(AppStrings.of(context).tr('有未保存的改动')),
+        content: Text(AppStrings.of(context).tr('草稿会自动保留在本机，离开前也可以直接保存。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, 'cancel'), child: const Text('继续编辑')),
-          TextButton(onPressed: () => Navigator.pop(ctx, 'discard'), child: const Text('放弃改动')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: const Text('保存并离开')),
+          TextButton(onPressed: () => Navigator.pop(ctx, 'cancel'), child: Text(AppStrings.of(context).tr('继续编辑'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, 'discard'), child: Text(AppStrings.of(context).tr('放弃改动'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: Text(AppStrings.of(context).tr('保存并离开'))),
         ],
       ),
     );
@@ -241,13 +242,13 @@ class _JournalEditPageState extends State<JournalEditPage> with WidgetsBindingOb
           child: Column(
             children: [
               PageHeader(
-                title: '写日记',
+                title: AppStrings.of(context).tr('写日记'),
                 subtitle: _dirty ? '$_date · 草稿自动保存' : _date,
                 showBack: true,
                 actions: [
                   TextButton(
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('AI 写日记草稿将在 M2 开放'))),
-                    child: const Text('AI 草稿 (M2)', style: TextStyle(fontSize: 12)),
+                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('AI 写日记草稿将在 M2 开放')))),
+                    child: Text(AppStrings.of(context).tr('AI 草稿 (M2)'), style: const TextStyle(fontSize: 12)),
                   ),
                 ],
               ),
@@ -262,8 +263,8 @@ class _JournalEditPageState extends State<JournalEditPage> with WidgetsBindingOb
                           color: t.colors.accentSoft,
                           child: Row(
                             children: [
-                              Expanded(child: Text('已恢复上次未保存的草稿（保存后清除草稿）', style: TextStyle(fontSize: 12, color: t.colors.accentStrong))),
-                              TextButton(onPressed: () => setState(() => _draftRestored = false), child: const Text('知道了', style: TextStyle(fontSize: 12))),
+                              Expanded(child: Text(AppStrings.of(context).tr('已恢复上次未保存的草稿（保存后清除草稿）'), style: TextStyle(fontSize: 12, color: t.colors.accentStrong))),
+                              TextButton(onPressed: () => setState(() => _draftRestored = false), child: Text(AppStrings.of(context).tr('知道了'), style: const TextStyle(fontSize: 12))),
                             ],
                           ),
                         ),
@@ -275,7 +276,7 @@ class _JournalEditPageState extends State<JournalEditPage> with WidgetsBindingOb
                         minLines: 8,
                         style: TextStyle(fontSize: 15, height: 1.9, color: t.colors.text),
                         decoration: InputDecoration(
-                          hintText: '今天发生了什么…',
+                          hintText: AppStrings.of(context).tr('今天发生了什么…'),
                           filled: false,
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -286,11 +287,11 @@ class _JournalEditPageState extends State<JournalEditPage> with WidgetsBindingOb
                     ),
                     const SizedBox(height: 12),
                     FormFieldBox(
-                      label: '标签（逗号分隔）',
-                      child: TextField(controller: _tagsCtrl, decoration: const InputDecoration(hintText: '日常, 心情')),
+                      label: AppStrings.of(context).tr('标签（逗号分隔）'),
+                      child: TextField(controller: _tagsCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('日常, 心情'))),
                     ),
                     FormFieldBox(
-                      label: '心情',
+                      label: AppStrings.of(context).tr('心情'),
                       child: Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -305,7 +306,7 @@ class _JournalEditPageState extends State<JournalEditPage> with WidgetsBindingOb
                       ),
                     ),
                     FormFieldBox(
-                      label: '精力（1–5）',
+                      label: AppStrings.of(context).tr('精力（1–5）'),
                       child: Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -321,7 +322,7 @@ class _JournalEditPageState extends State<JournalEditPage> with WidgetsBindingOb
                     ),
                     PaperCard(
                       color: t.colors.accentSoft,
-                      child: Text('一天一篇：该日已有日记将打开并覆盖编辑，不会重复新建；输入自动保存草稿。', style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
+                      child: Text(AppStrings.of(context).tr('一天一篇：该日已有日记将打开并覆盖编辑，不会重复新建；输入自动保存草稿。'), style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
                     ),
                     const SizedBox(height: 12),
                     FilledButton(

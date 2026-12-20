@@ -365,6 +365,14 @@ const Map<String, String> _enByZh = {
   'AI 生成': 'AI generated',
   '手动': 'Manual',
   '由 AI 生成，可编辑或删除；删除由用户触发，不算 AI 删除。': 'AI-generated; you can edit or delete it. Deletion is user-triggered and not counted as AI deletion.',
+  '新增分类': 'New category',
+  '分类名称': 'Category name',
+  '重命名分类': 'Rename category',
+  '分类管理': 'Categories',
+  '还没有分类': 'No categories yet',
+  '先建一个分类，记账时就能选择': 'Create a category first to select it when recording transactions',
+  '重命名': 'Rename',
+  '归档后该分类不再可选，历史记录保留分类名。': 'After archiving, the category is no longer selectable; historical records keep its name.',
 };
 
 /// 轻量本地化：应用外壳、设置页、健康与信用卡页核心文案；其它页面仍使用中文，后续逐步迁移。
