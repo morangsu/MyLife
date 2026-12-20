@@ -11,6 +11,7 @@ import '../domain/health_models.dart';
 part 'health_repository_extras.dart';
 part 'health_repository_logs.dart';
 part 'health_repository_foods.dart';
+part 'health_repository_diet_writes.dart';
 
 /// 健康模块仓储（Round 40）：本地食物库（内置 + 自定义）、饮食/运动记录、每日与 7 日汇总、目标设置。
 /// 饮食日志保存营养快照，历史不随食物库修改而改变；删除走软删（可回收站恢复）。
@@ -95,100 +96,8 @@ class HealthRepository {
   Future<DietLog?> dietLogById(int id) => HealthRepositoryLogs(this).dietLogByIdImpl(id);
   Future<List<DietLog>> dietLogsForDate(String date) => HealthRepositoryLogs(this).dietLogsForDateImpl(date);
 
-  Future<int> createDietLog({
-    required String localDate,
-    required String mealType,
-    int? foodId,
-    required String foodName,
-    double? amountGrams,
-    double? kcal,
-    double? proteinG,
-    double? carbsG,
-    double? fatG,
-    String? note,
-    List<String> tags = const [],
-    String source = 'manual',
-    bool aiGenerated = false,
-  }) async {
-    final date = _checkDate(localDate);
-    final meal = _checkMeal(mealType);
-    final name = foodName.trim();
-    if (name.isEmpty) throw ArgumentError('食物名称不能为空');
-    _nonNegative(amountGrams, '份量');
-    _nonNegative(kcal, '热量');
-    _nonNegative(proteinG, '蛋白质');
-    _nonNegative(carbsG, '碳水');
-    _nonNegative(fatG, '脂肪');
-    final src = _checkSource(source);
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    final id = await db.transaction(() async {
-      final id = await db.into(db.dietLogs).insert(DietLogsCompanion.insert(
-            localDate: date,
-            mealType: meal,
-            foodId: Value(foodId),
-            foodName: name,
-            amountGrams: Value(amountGrams),
-            kcal: Value(kcal),
-            proteinG: Value(proteinG),
-            carbsG: Value(carbsG),
-            fatG: Value(fatG),
-            note: Value(_nonEmpty(note)),
-            tagsJson: Value(TagService.encode(tags)),
-            source: Value(src),
-            aiGenerated: Value(aiGenerated),
-            createdAt: nowMs,
-            updatedAt: nowMs,
-          ));
-      if (tags.isNotEmpty) await this.tags.sync(tags);
-      return id;
-    });
-    scheduleMicrotask(() => onEmbeddingNeeded?.call('diet', id));
-    return id;
-  }
-
-  Future<void> updateDietLog(
-    int id, {
-    required String localDate,
-    required String mealType,
-    int? foodId,
-    required String foodName,
-    double? amountGrams,
-    double? kcal,
-    double? proteinG,
-    double? carbsG,
-    double? fatG,
-    String? note,
-    List<String> tags = const [],
-  }) async {
-    final date = _checkDate(localDate);
-    final meal = _checkMeal(mealType);
-    final name = foodName.trim();
-    if (name.isEmpty) throw ArgumentError('食物名称不能为空');
-    _nonNegative(amountGrams, '份量');
-    _nonNegative(kcal, '热量');
-    _nonNegative(proteinG, '蛋白质');
-    _nonNegative(carbsG, '碳水');
-    _nonNegative(fatG, '脂肪');
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    await db.transaction(() async {
-      await (db.update(db.dietLogs)..where((d) => d.id.equals(id))).write(DietLogsCompanion(
-        localDate: Value(date),
-        mealType: Value(meal),
-        foodId: Value(foodId),
-        foodName: Value(name),
-        amountGrams: Value(amountGrams),
-        kcal: Value(kcal),
-        proteinG: Value(proteinG),
-        carbsG: Value(carbsG),
-        fatG: Value(fatG),
-        note: Value(_nonEmpty(note)),
-        tagsJson: Value(TagService.encode(tags)),
-        updatedAt: Value(nowMs),
-      ));
-      if (tags.isNotEmpty) await this.tags.sync(tags);
-    });
-    scheduleMicrotask(() => onEmbeddingNeeded?.call('diet', id));
-  }
+  Future<int> createDietLog({required String localDate, required String mealType, int? foodId, required String foodName, double? amountGrams, double? kcal, double? proteinG, double? carbsG, double? fatG, String? note, List<String> tags = const [], String source = 'manual', bool aiGenerated = false}) => HealthRepositoryDietWrites(this).createDietLogImpl(localDate: localDate, mealType: mealType, foodId: foodId, foodName: foodName, amountGrams: amountGrams, kcal: kcal, proteinG: proteinG, carbsG: carbsG, fatG: fatG, note: note, tags: tags, source: source, aiGenerated: aiGenerated);
+  Future<void> updateDietLog(int id, {required String localDate, required String mealType, int? foodId, required String foodName, double? amountGrams, double? kcal, double? proteinG, double? carbsG, double? fatG, String? note, List<String> tags = const []}) => HealthRepositoryDietWrites(this).updateDietLogImpl(id, localDate: localDate, mealType: mealType, foodId: foodId, foodName: foodName, amountGrams: amountGrams, kcal: kcal, proteinG: proteinG, carbsG: carbsG, fatG: fatG, note: note, tags: tags);
 
   Future<void> softDeleteDietLog(int id) => HealthRepositoryLogs(this).softDeleteDietLogImpl(id);
 
