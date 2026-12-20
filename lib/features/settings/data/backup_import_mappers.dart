@@ -93,3 +93,45 @@ Future<void> insertImportedTodoSubtask(AppDatabase db, Map<String, dynamic> j, i
         deletedAt: Value(j['deletedAt'] as int?),
       ));
 }
+
+/// 备份导入：重要附件阶段（文件明文重新加密落盘并映射交易 ownerId）。
+Future<void> importAttachmentsPhase(
+  AppDatabase db,
+  AttachmentService attachments,
+  List<Map<String, dynamic>> Function(String) rows,
+  Map<String, dynamic> decoded,
+  Map<int, int> txnMap,
+) async {
+final attFiles = (decoded['attachment_files'] as Map?)?.cast<String, dynamic>() ?? const {};
+for (final j in rows('attachments')) {
+  final ownerType = j['ownerType'] as String?;
+  final ownerId = txnMap[(j['ownerId'] as num?)?.toInt()];
+  if (ownerId == null || ownerType == null || (ownerType != 'invoice' && ownerType != 'insurance')) continue;
+  final name = BackupService._safeName(j['fileName'] as String? ?? 'attachment');
+  final mime = (j['mime'] as String? ?? '').toLowerCase();
+  var sha = j['sha256'] as String? ?? '';
+  var localPath = j['localPath'] as String? ?? '';
+  var size = (j['sizeBytes'] as num?)?.toInt() ?? 0;
+  final encoded = attFiles[localPath];
+  if (encoded is String && encoded.isNotEmpty) {
+    try {
+      final plain = Uint8List.fromList(base64Decode(encoded));
+      if (sha.isEmpty) sha = crypto.sha256.convert(plain).toString();
+      if (size <= 0) size = plain.length;
+      localPath = await attachments.persistPlainBytes(plain: plain, sha: sha, mime: mime, fileName: name);
+    } catch (_) {}
+  }
+  await db.into(db.attachments).insert(AttachmentsCompanion.insert(
+        ownerType: ownerType,
+        ownerId: ownerId,
+        sha256: sha,
+        fileName: name,
+        mime: mime,
+        sizeBytes: Value(size),
+        localPath: localPath,
+        deletedAt: Value((j['deletedAt'] as num?)?.toInt()),
+        createdAt: (j['createdAt'] as num?)?.toInt() ?? 0,
+        updatedAt: (j['updatedAt'] as num?)?.toInt() ?? 0,
+      ));
+}
+}
