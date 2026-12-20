@@ -240,21 +240,21 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                             builder: (context, st, _) {
                               String line;
                               if (!st.autoEnabled) {
-                                line = '自动同步已关闭（仍可手动上传/恢复）';
+                                line = AppStrings.of(context).tr('自动同步已关闭（仍可手动上传/恢复）');
                               } else if (st.state == AutoSyncState.syncing) {
-                                line = '正在同步…';
+                                line = AppStrings.of(context).tr('正在同步…');
                               } else if (st.state == AutoSyncState.error) {
-                                line = '同步失败：${st.error ?? '网络或配置错误'}';
+                                line = '${AppStrings.of(context).tr('同步失败：')}${st.error ?? AppStrings.of(context).tr('网络或配置错误')}';
                               } else if (st.dirty) {
-                                line = '有本地更改，稍后自动合并同步…';
+                                line = AppStrings.of(context).tr('有本地更改，稍后自动合并同步…');
                               } else if (st.lastSyncAt != null) {
                                 final d = DateTime.fromMillisecondsSinceEpoch(st.lastSyncAt!);
-                                line = '上次同步：${localDate(d)} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+                                line = '${AppStrings.of(context).tr('上次同步：')}${localDate(d)} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
                                 if (st.state == AutoSyncState.success && (st.uploadedOps > 0 || st.appliedOps > 0 || st.conflicts > 0)) {
-                                  line += '（上传 ${st.uploadedOps} 条${st.appliedOps > 0 ? '，合并 ${st.appliedOps} 条' : ''}${st.conflicts > 0 ? '，冲突 ${st.conflicts} 处' : ''}）';
+                                  line += '（${AppStrings.of(context).tr('上传')} ${st.uploadedOps} ${AppStrings.of(context).tr('条')}${st.appliedOps > 0 ? '，${AppStrings.of(context).tr('合并')} ${st.appliedOps} ${AppStrings.of(context).tr('条')}' : ''}${st.conflicts > 0 ? '，${AppStrings.of(context).tr('冲突')} ${st.conflicts} ${AppStrings.of(context).tr('处')}' : ''}）';
                                 }
                               } else {
-                                line = '尚未自动同步';
+                                line = AppStrings.of(context).tr('尚未自动同步');
                               }
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

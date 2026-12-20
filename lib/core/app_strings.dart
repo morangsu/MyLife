@@ -1028,6 +1028,16 @@ const Map<String, String> _enByZh = {
   '上一页': 'Previous page',
   '下一页': 'Next page',
   'PDF 在应用内解密渲染，仅内存显示；关闭后不留明文预览。': 'PDF is decrypted and rendered in-app in memory only; closing leaves no plaintext preview.',
+  '自动同步已关闭（仍可手动上传/恢复）': 'Auto sync disabled (manual upload/restore still available)',
+  '正在同步…': 'Syncing…',
+  '同步失败：': 'Sync failed: ',
+  '网络或配置错误': 'network or configuration error',
+  '有本地更改，稍后自动合并同步…': 'Local changes pending; auto merge/sync soon…',
+  '上次同步：': 'Last sync: ',
+  '上传': 'uploaded',
+  '冲突': 'conflicts',
+  '处': 'places',
+  '尚未自动同步': 'Not auto-synced yet',
 };
 
 /// 轻量本地化：应用外壳、设置页、健康与信用卡页核心文案；其它页面仍使用中文，后续逐步迁移。
