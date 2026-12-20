@@ -1,0 +1,83 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:my_life/core/clock/clock.dart';
+import 'package:my_life/core/database/app_settings_service.dart';
+import 'package:my_life/core/database/database.dart';
+import 'package:my_life/core/tags/tag_service.dart';
+import 'package:my_life/features/ledger/data/ledger_repository.dart';
+import 'package:my_life/features/notifications/domain/catch_up_service.dart';
+import 'package:my_life/features/subscription/data/subscription_repository.dart';
+
+void main() {
+  late AppDatabase db;
+  late FakeClock clock;
+  late LedgerRepository ledger;
+  late SubscriptionRepository subs;
+  late CatchUpService catchUp;
+  late AppSettingsService settings;
+  setUp(() {
+    db = AppDatabase.memory();
+    clock = FakeClock(DateTime(2026, 12, 18, 12));
+    final tags = TagService(db);
+    ledger = LedgerRepository(db, clock, tags);
+    subs = SubscriptionRepository(db: db, clock: clock, ledger: ledger);
+    catchUp = CatchUpService(db: db, clock: clock, ledger: ledger);
+    settings = AppSettingsService(db, clock);
+  });
+  tearDown(() async => db.close());
+  test('AppSettingsService：订阅提前天数默认 3、可设 0–60、非法/损坏回退', () async {
+    expect(await settings.subscriptionRemindDays(), 3);
+    await settings.setSubscriptionRemindDays(7);
+    expect(await settings.subscriptionRemindDays(), 7);
+    await settings.setSubscriptionRemindDays(0);
+    expect(await settings.subscriptionRemindDays(), 0);
+    await expectLater(settings.setSubscriptionRemindDays(-1), throwsArgumentError);
+    await expectLater(settings.setSubscriptionRemindDays(61), throwsArgumentError);
+    await settings.set(AppSettingsService.subscriptionRemindDaysKey, 'abc');
+    expect(await settings.subscriptionRemindDays(), 3);
+    await settings.set(AppSettingsService.subscriptionRemindDaysKey, '999');
+    expect(await settings.subscriptionRemindDays(), 60);
+  });
+  test('SubscriptionRepository.yearlyCentsFor 与 computeStats', () async {
+    expect(SubscriptionRepository.yearlyCentsFor('weekly', 300), 15600);
+    expect(SubscriptionRepository.yearlyCentsFor('monthly', 1500), 18000);
+    expect(SubscriptionRepository.yearlyCentsFor('quarterly', 4000), 16000);
+    expect(SubscriptionRepository.yearlyCentsFor('yearly', 12000), 12000);
+    final catId = await ledger.addCategory('娱乐');
+    final monthlyId = await subs.create(amountCents: 1500, billingCycle: 'monthly', nextBillingAt: DateTime(2027, 1, 10, 9), note: '音乐', categoryId: catId);
+    await subs.create(amountCents: 12000, billingCycle: 'yearly', nextBillingAt: DateTime(2027, 3, 1, 9), note: '云盘');
+    final weeklyId = await subs.create(amountCents: 300, billingCycle: 'weekly', nextBillingAt: DateTime(2026, 12, 25, 9), note: '周报');
+    final cancelledId = await subs.create(amountCents: 500, billingCycle: 'monthly', nextBillingAt: DateTime(2026, 12, 20, 9), note: '已取消');
+    await subs.cancel(cancelledId);
+    final views = await subs.watchAll().first;
+    final stats = SubscriptionRepository.computeStats(views, now: clock.now());
+    expect(stats.activeCount, 3);
+    expect(stats.yearlyCents, 45600);
+    expect(stats.monthlyCents, 3800);
+    expect(stats.cycleCounts, {'monthly': 1, 'yearly': 1, 'weekly': 1});
+    expect(stats.categoryYearlyCents[catId], 18000);
+    expect(stats.categoryYearlyCents[0], 27600);
+    expect(stats.nextDue?.transactionId, weeklyId);
+    expect(stats.nextDueDays, 7);
+    expect(stats.nextDue?.transactionId, isNot(monthlyId));
+  });
+  test('订阅提醒提前天数可配：默认 3 天不触发；设为 7 天后提前触发且仅一次', () async {
+    final id = await subs.create(amountCents: 1500, billingCycle: 'monthly', nextBillingAt: DateTime(2026, 12, 25, 9), note: '音乐订阅');
+    var events = await catchUp.catchUp();
+    expect(events.where((e) => e.type == 'subscription'), isEmpty);
+    final planned = await catchUp.upcoming();
+    final subPlanned = planned.where((p) => p.event.type == 'subscription').toList();
+    expect(subPlanned, hasLength(1));
+    expect(subPlanned.single.at, DateTime(2026, 12, 22, 9));
+    await settings.setSubscriptionRemindDays(7);
+    events = await catchUp.catchUp();
+    final subEvents = events.where((e) => e.type == 'subscription').toList();
+    expect(subEvents, hasLength(1));
+    expect(subEvents.single.entityId, id);
+    expect(subEvents.single.body, contains('音乐订阅'));
+    expect(subEvents.single.body, contains('2026-12-25'));
+    expect(subEvents.single.body, contains('不会自动记账'));
+    events = await catchUp.catchUp();
+    expect(events.where((e) => e.type == 'subscription'), isEmpty);
+    expect((await catchUp.upcoming()).where((p) => p.event.type == 'subscription'), isEmpty);
+  });
+}

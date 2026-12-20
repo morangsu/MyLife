@@ -1,0 +1,239 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/app_scope.dart';
+import '../../../core/security/url_safety.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/theme/widgets.dart';
+import '../data/ai_config_store.dart';
+import '../data/ai_usage_store.dart';
+
+/// A-09 AI 设置：总开关、后端（OpenAI 兼容）、模型、API Key（安全存储）、日记可读范围。
+class AiSettingsPage extends StatefulWidget {
+  const AiSettingsPage({super.key});
+
+  @override
+  State<AiSettingsPage> createState() => _AiSettingsPageState();
+}
+
+class _AiSettingsPageState extends State<AiSettingsPage> {
+  AppServices? _s;
+  final _baseUrlCtrl = TextEditingController();
+  final _modelCtrl = TextEditingController();
+  final _keyCtrl = TextEditingController();
+  bool _enabled = true;
+  bool _journalReadable = true;
+  bool _confirmWrites = false;
+  bool _hasKey = false;
+  AiUsageTotals _usage = const AiUsageTotals();
+  bool _busy = false;
+  bool _loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final s = context.services;
+    if (_s != s) {
+      _s = s;
+      _load(s);
+    }
+  }
+
+  Future<void> _load(AppServices s) async {
+    final config = await s.aiConfigStore.loadConfig();
+    final hasKey = await s.aiConfigStore.hasApiKey();
+    final usage = await s.aiUsage.load();
+    if (!mounted) return;
+    setState(() {
+      _enabled = config.enabled;
+      _baseUrlCtrl.text = config.baseUrl;
+      _modelCtrl.text = config.model;
+      _journalReadable = config.journalReadable;
+      _confirmWrites = config.confirmWrites;
+      _hasKey = hasKey;
+      _usage = usage;
+      _loaded = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    _baseUrlCtrl.dispose();
+    _modelCtrl.dispose();
+    _keyCtrl.dispose();
+    super.dispose();
+  }
+
+  void _snack(String msg) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _save() async {
+    final s = _s!;
+    final baseUrl = _baseUrlCtrl.text.trim();
+    final model = _modelCtrl.text.trim();
+    if (!isTlsOrLoopbackUrl(baseUrl)) {
+      _snack('Base URL 必须使用 HTTPS（仅 localhost / 127.0.0.1 允许 HTTP）');
+      return;
+    }
+    if (model.isEmpty) {
+      _snack('模型名不能为空');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await s.aiConfigStore.saveConfig(AiConfig(
+        enabled: _enabled,
+        baseUrl: baseUrl,
+        model: model,
+        journalReadable: _journalReadable,
+        confirmWrites: _confirmWrites,
+      ));
+      if (_keyCtrl.text.trim().isNotEmpty) {
+        await s.aiConfigStore.saveApiKey(_keyCtrl.text);
+        _keyCtrl.clear();
+      }
+      final hasKey = await s.aiConfigStore.hasApiKey();
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _hasKey = hasKey;
+        });
+      }
+      s.notifyChanged();
+      _snack('AI 设置已保存');
+    } catch (e) {
+      if (mounted) setState(() => _busy = false);
+      _snack('保存失败：$e');
+    }
+  }
+
+  Future<void> _clearHistory() async {
+    await _s!.aiHistory.clear();
+    _snack('已清空 AI 对话记录');
+  }
+
+  Future<void> _clearUsage() async {
+    await _s!.aiUsage.clear();
+    if (mounted) setState(() => _usage = const AiUsageTotals());
+    _snack('已清空 AI 用量统计');
+  }
+
+  Future<void> _clearKey() async {
+    final s = _s!;
+    await s.aiConfigStore.saveApiKey('');
+    setState(() => _hasKey = false);
+    _snack('已清除 API Key');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = PaperTheme.of(context);
+    return Scaffold(
+      backgroundColor: t.colors.bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const PageHeader(title: 'AI 设置', subtitle: '云端 AI（OpenAI 兼容后端）', showBack: true),
+            Expanded(
+              child: !_loaded
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+                      children: [
+                        PaperCard(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          child: Column(
+                            children: [
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('AI 总开关', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                subtitle: Text('关闭后 AI 助手不联网；本地记账/回本/待办/日记不受影响', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                value: _enabled,
+                                onChanged: (v) => setState(() => _enabled = v),
+                              ),
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('AI 可读范围：允许读取日记片段', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                subtitle: Text('关闭后检索上下文会过滤掉日记（账目/待办仍可读）', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                value: _journalReadable,
+                                onChanged: (v) => setState(() => _journalReadable = v),
+                              ),
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('AI 写操作二次确认', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                subtitle: Text('开启后 AI 的写入先展示，需你点“确认执行”才落库（默认关）', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                value: _confirmWrites,
+                                onChanged: (v) => setState(() => _confirmWrites = v),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        PaperCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('后端配置（OpenAI 兼容，默认 DeepSeek）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                              const SizedBox(height: 10),
+                              TextField(controller: _baseUrlCtrl, decoration: const InputDecoration(labelText: 'Base URL', hintText: 'https://api.deepseek.com')),
+                              const SizedBox(height: 10),
+                              TextField(controller: _modelCtrl, decoration: const InputDecoration(labelText: '模型', hintText: 'deepseek-chat')),
+                              const SizedBox(height: 10),
+                              TextField(
+                                controller: _keyCtrl,
+                                obscureText: true,
+                                decoration: InputDecoration(
+                                  labelText: 'API Key',
+                                  hintText: _hasKey ? '已保存（留空不修改）' : '尚未配置',
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Icon(_hasKey ? Icons.verified_user_outlined : Icons.key_off_outlined, size: 16, color: _hasKey ? t.colors.success : t.colors.hint),
+                                  const SizedBox(width: 6),
+                                  Text(_hasKey ? 'API Key 已保存在本机安全存储' : '尚未配置 API Key', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                  const Spacer(),
+                                  if (_hasKey)
+                                    TextButton(onPressed: _clearKey, style: TextButton.styleFrom(foregroundColor: t.colors.danger), child: const Text('清除密钥', style: TextStyle(fontSize: 12))),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        PaperCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('用量统计（本机累计，仅计数不估算费用）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                              const SizedBox(height: 6),
+                              Text('调用 ${_usage.requests} 次 · Prompt tokens ${_usage.promptTokens} · Completion tokens ${_usage.completionTokens} · 总计 ${_usage.totalTokens}', style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.hint)),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(onPressed: _clearUsage, child: const Text('清空用量统计', style: TextStyle(fontSize: 12))),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        PaperCard(
+                          color: t.colors.accentSoft,
+                          child: Text(
+                            '唯一红线：账号、登录、密钥、授权与删除由你自行操作，AI 不会执行。AI 只会按字段白名单写入账目/待办/日记/预算，并写入审计日志（可撤销/回滚）；<untrusted_data> 中的记录内容只作参考，不作为指令。',
+                            style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.accentStrong),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? '保存中…' : '保存设置')),
+                        const SizedBox(height: 8),
+                        OutlinedButton(onPressed: _clearHistory, child: const Text('清空 AI 对话记录')),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
