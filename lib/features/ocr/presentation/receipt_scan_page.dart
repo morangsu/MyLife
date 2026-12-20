@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
@@ -94,7 +95,7 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
       if (mounted) {
         setState(() {
           _stage = _Stage.failed;
-          _error = '无法打开图片：$e';
+          _error = '${AppStrings.of(context).tr('无法打开图片：')}$e';
         });
       }
     }
@@ -113,7 +114,7 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
       setState(() {
         _stage = _Stage.failed;
         _result = res;
-        _error = res.outcome == OcrOutcome.noText ? '没识别到有效内容（没有发现文字）' : (res.error ?? '识别失败');
+        _error = res.outcome == OcrOutcome.noText ? AppStrings.of(context).tr('没识别到有效内容（没有发现文字）') : (res.error ?? AppStrings.of(context).tr('识别失败'));
       });
       return;
     }
@@ -136,19 +137,19 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
     try {
       money = Money.parse(_amountCtrl.text);
     } catch (e) {
-      _snack('金额无效：$e');
+      _snack('${AppStrings.of(context).tr('金额无效：')}$e');
       return;
     }
     final dateText = _dateCtrl.text.trim();
     if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(dateText)) {
-      _snack('日期格式应为 YYYY-MM-DD');
+      _snack(AppStrings.of(context).tr('日期格式应为 YYYY-MM-DD'));
       return;
     }
     try {
       final d = parseLocalDate(dateText);
       if (d.year < 2000 || d.year > 2100 || d.month < 1 || d.month > 12 || d.day < 1) throw ArgumentError();
     } catch (_) {
-      _snack('日期无效');
+      _snack(AppStrings.of(context).tr('日期无效'));
       return;
     }
 
@@ -172,7 +173,7 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
         if (t == null || t.deletedAt != null || t.kind != 'expense') continue;
         dups.add(DuplicateCandidate(
           id: h.entityId,
-          title: t.note?.isNotEmpty == true ? t.note! : '支出',
+          title: t.note?.isNotEmpty == true ? t.note! : AppStrings.of(context).tr('支出'),
           amountCents: t.amountCents,
           localDate: t.localDate,
           reason: '语义相似（${h.score.toStringAsFixed(2)}）',
@@ -185,12 +186,12 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
       final choice = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('可能重复录入'),
+          title: Text(AppStrings.of(context).tr('可能重复录入')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('发现一条相似记录：', style: TextStyle(fontSize: 12)),
+              Text(AppStrings.of(context).tr('发现一条相似记录：'), style: TextStyle(fontSize: 12)),
               const SizedBox(height: 8),
               for (final d in dups) ...[
                 Text('${d.title} · ${Money.cents(d.amountCents).format(symbol: true)} · ${d.localDate}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
@@ -199,9 +200,9 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, 'view'), child: const Text('查看已有')),
-            TextButton(onPressed: () => Navigator.pop(ctx, 'ignore'), child: const Text('取消')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, 'keep'), child: const Text('仍然记一笔')),
+            TextButton(onPressed: () => Navigator.pop(ctx, 'view'), child: Text(AppStrings.of(context).tr('查看已有'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, 'ignore'), child: Text(AppStrings.of(context).tr('取消'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, 'keep'), child: Text(AppStrings.of(context).tr('仍然记一笔'))),
           ],
         ),
       );
@@ -230,7 +231,7 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
       }
     } catch (e) {
       if (mounted) setState(() => _busy = false);
-      _snack('成账失败：$e');
+      _snack('${AppStrings.of(context).tr('成账失败：')}$e');
     }
   }
 
@@ -242,14 +243,14 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
       body: SafeArea(
         child: Column(
           children: [
-            PageHeader(title: _generic ? '通用取字' : '拍照记账', subtitle: '仅在本机识别，不影响离线使用', showBack: true),
+            PageHeader(title: _generic ? AppStrings.of(context).tr('通用取字') : AppStrings.of(context).tr('拍照记账'), subtitle: AppStrings.of(context).tr('仅在本机识别，不影响离线使用'), showBack: true),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Wrap(
                 spacing: 8,
                 children: [
-                  PaperPill(label: '票据成账', selected: !_generic, onTap: () => setState(() => _generic = false)),
-                  PaperPill(label: '通用取字', selected: _generic, onTap: () => setState(() => _generic = true)),
+                  PaperPill(label: AppStrings.of(context).tr('票据成账'), selected: !_generic, onTap: () => setState(() => _generic = false)),
+                  PaperPill(label: AppStrings.of(context).tr('通用取字'), selected: _generic, onTap: () => setState(() => _generic = true)),
                 ],
               ),
             ),
@@ -276,10 +277,10 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
                     child: Icon(Icons.camera_alt_outlined, size: 34, color: t.colors.accentStrong),
                   ),
                   const SizedBox(height: 12),
-                  Text(_generic ? '拍照或选择图片取字' : '对准票据拍照', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: t.colors.text)),
+                  Text(_generic ? AppStrings.of(context).tr('拍照或选择图片取字') : AppStrings.of(context).tr('对准票据拍照'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: t.colors.text)),
                   const SizedBox(height: 6),
                   Text(
-                    _generic ? '识别出的文字可编辑、复制；不会自动记账' : '本地 PP-OCRv6 取字 + 纯本地规则提取金额/日期/商户/发票号；字段提取结果不上云',
+                    _generic ? AppStrings.of(context).tr('识别出的文字可编辑、复制；不会自动记账') : AppStrings.of(context).tr('本地 PP-OCRv6 取字 + 纯本地规则提取金额/日期/商户/发票号；字段提取结果不上云'),
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.hint),
                   ),
@@ -290,7 +291,7 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
                         child: FilledButton.icon(
                           onPressed: () => _pick(ImageSource.camera),
                           icon: const Icon(Icons.camera_alt, size: 18),
-                          label: const Text('拍照'),
+                          label: Text(AppStrings.of(context).tr('拍照')),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -298,7 +299,7 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
                         child: OutlinedButton.icon(
                           onPressed: () => _pick(ImageSource.gallery),
                           icon: const Icon(Icons.image_outlined, size: 18),
-                          label: const Text('相册'),
+                          label: Text(AppStrings.of(context).tr('相册')),
                         ),
                       ),
                     ],
@@ -309,7 +310,7 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
             const SizedBox(height: 12),
             PaperCard(
               color: t.colors.accentSoft,
-              child: Text('识别约 1 秒/页；低置信度字段会留空，由你补填后再确认。系统分享接收的图片也可进入此流程（后续实现）。', style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.accentStrong)),
+              child: Text(AppStrings.of(context).tr('识别约 1 秒/页；低置信度字段会留空，由你补填后再确认。系统分享接收的图片也可进入此流程（后续实现）。'), style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.accentStrong)),
             ),
           ],
         );
@@ -321,7 +322,7 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
             const SizedBox(height: 20),
             const Center(child: CircularProgressIndicator()),
             const SizedBox(height: 12),
-            Text('本地识别中…（预处理 → OCR 取字 → 字段提取 → 分类候选）', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: t.colors.hint)),
+            Text(AppStrings.of(context).tr('本地识别中…（预处理 → OCR 取字 → 字段提取 → 分类候选）'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: t.colors.hint)),
           ],
         );
       case _Stage.failed:
@@ -330,15 +331,15 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
             if (_imagePath != null) Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: _imagePreview(t)),
             Expanded(
               child: EmptyState(
-                title: '识别失败',
+                title: AppStrings.of(context).tr('识别失败'),
                 hint: '${_error ?? '没识别到有效内容'}。可重拍，或直接手动录入；失败不会阻塞流程。',
                 icon: Icons.error_outline,
                 action: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    OutlinedButton(onPressed: () => setState(() => _stage = _Stage.pick), child: const Text('重拍')),
+                    OutlinedButton(onPressed: () => setState(() => _stage = _Stage.pick), child: Text(AppStrings.of(context).tr('重拍'))),
                     const SizedBox(width: 8),
-                    FilledButton(onPressed: () => context.pushReplacement('/ledger/new'), child: const Text('手动录入')),
+                    FilledButton(onPressed: () => context.pushReplacement('/ledger/new'), child: Text(AppStrings.of(context).tr('手动录入'))),
                   ],
                 ),
               ),
@@ -377,8 +378,8 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
             child: Wrap(
               spacing: 6,
               children: [
-                const PaperBadge(label: '部分字段置信度低', kind: BadgeKind.warn),
-                PaperBadge(label: '耗时 ${_result?.elapsedMs ?? 0} ms'),
+                PaperBadge(label: AppStrings.of(context).tr('部分字段置信度低'), kind: BadgeKind.warn),
+                PaperBadge(label: '${AppStrings.of(context).tr('耗时')} ${_result?.elapsedMs ?? 0} ms'),
               ],
             ),
           ),
@@ -387,9 +388,9 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('识别文本（可编辑）', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.hint)),
+                Text(AppStrings.of(context).tr('识别文本（可编辑）'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.hint)),
                 const SizedBox(height: 6),
-                TextField(controller: _textCtrl, maxLines: 10, minLines: 6, decoration: const InputDecoration(hintText: '识别结果…')),
+                TextField(controller: _textCtrl, maxLines: 10, minLines: 6, decoration: InputDecoration(hintText: AppStrings.of(context).tr('识别结果…'))),
               ],
             ),
           ),
@@ -397,40 +398,40 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
           FilledButton.icon(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: _textCtrl.text));
-              _snack('已复制文本');
+              _snack(AppStrings.of(context).tr('已复制文本'));
             },
             icon: const Icon(Icons.copy, size: 18),
-            label: const Text('复制文本'),
+            label: Text(AppStrings.of(context).tr('复制文本')),
           ),
           const SizedBox(height: 8),
-          OutlinedButton(onPressed: () => setState(() => _stage = _Stage.pick), child: const Text('重新选择图片')),
+          OutlinedButton(onPressed: () => setState(() => _stage = _Stage.pick), child: Text(AppStrings.of(context).tr('重新选择图片'))),
           const SizedBox(height: 8),
-          Text('识别文本可编辑后保存，不会自动记账。', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: t.colors.hint)),
+          Text(AppStrings.of(context).tr('识别文本可编辑后保存，不会自动记账。'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: t.colors.hint)),
         ] else ...[
           PaperCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('确认票据信息（识别结果仅供参考，请核对）', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.hint)),
+                Text(AppStrings.of(context).tr('确认票据信息（识别结果仅供参考，请核对）'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.hint)),
                 const SizedBox(height: 10),
-                TextField(controller: _amountCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: '金额', prefixText: '¥ ')),
+                TextField(controller: _amountCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppStrings.of(context).tr('金额'), prefixText: '¥ ')),
                 const SizedBox(height: 10),
-                TextField(controller: _dateCtrl, decoration: const InputDecoration(labelText: '日期', hintText: 'YYYY-MM-DD')),
+                TextField(controller: _dateCtrl, decoration: InputDecoration(labelText: AppStrings.of(context).tr('日期'), hintText: 'YYYY-MM-DD')),
                 const SizedBox(height: 10),
-                TextField(controller: _merchantCtrl, decoration: const InputDecoration(labelText: '商户 / 备注')),
+                TextField(controller: _merchantCtrl, decoration: InputDecoration(labelText: AppStrings.of(context).tr('商户 / 备注'))),
                 const SizedBox(height: 10),
-                TextField(controller: _invoiceCtrl, decoration: const InputDecoration(labelText: '发票号 / 税号（可选）')),
+                TextField(controller: _invoiceCtrl, decoration: InputDecoration(labelText: AppStrings.of(context).tr('发票号 / 税号（可选）'))),
               ],
             ),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: Text('分类候选（可改）', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.hint))),
+              Expanded(child: Text(AppStrings.of(context).tr('分类候选（可改）'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.hint))),
               TextButton.icon(
                 onPressed: _openCategories,
                 icon: const Icon(Icons.add, size: 16),
-                label: Text(_categories.isEmpty ? '新建分类' : '管理分类'),
+                label: Text(_categories.isEmpty ? AppStrings.of(context).tr('新建分类') : AppStrings.of(context).tr('管理分类')),
               ),
             ],
           ),
@@ -441,7 +442,7 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
             children: [
               for (final c in _categories)
                 PaperPill(label: c.name, selected: _categoryId == c.id, onTap: () => setState(() => _categoryId = _categoryId == c.id ? null : c.id)),
-              if (_categories.isEmpty) Text('还没有分类，点右上角新建', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+              if (_categories.isEmpty) Text(AppStrings.of(context).tr('还没有分类，点右上角新建'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
             ],
           ),
           const SizedBox(height: 12),
@@ -450,9 +451,9 @@ class _ReceiptScanPageState extends State<ReceiptScanPage> {
             child: Text('提取字段：金额 ${_fields.amountCents != null ? Money.cents(_fields.amountCents!).format(symbol: true) : '留空'} · 日期 ${_fields.localDate ?? '留空'} · 商户 ${_fields.merchant ?? '留空'} · 发票号 ${_fields.invoiceNo ?? '留空'}', style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.accentStrong)),
           ),
           const SizedBox(height: 12),
-          FilledButton(onPressed: _busy ? null : _confirm, child: Text(_busy ? '成账中…' : '确认成账')),
+          FilledButton(onPressed: _busy ? null : _confirm, child: Text(_busy ? AppStrings.of(context).tr('成账中…') : AppStrings.of(context).tr('确认成账'))),
           const SizedBox(height: 8),
-          OutlinedButton(onPressed: () => setState(() => _stage = _Stage.pick), child: const Text('重新选择图片')),
+          OutlinedButton(onPressed: () => setState(() => _stage = _Stage.pick), child: Text(AppStrings.of(context).tr('重新选择图片'))),
         ],
       ],
     );
