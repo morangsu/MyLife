@@ -9,6 +9,7 @@ import '../../../core/money/money.dart';
 import '../../../core/tags/tag_service.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
+part 'transaction_edit_page_actions.dart';
 
 /// L-02 记一笔 / L-03 编辑 / L-04 退款录入。
 /// 金额走 Money.parse（最多 2 位小数、上限 1×10^12 分）；方向不提供 transfer（还款走 C-05）。
@@ -54,117 +55,15 @@ class _TransactionEditPageState extends State<TransactionEditPage> {
     }
   }
 
-  Future<void> _init(AppServices s) async {
-    setState(() => _loading = true);
-    final cats = await s.ledger.watchCategories().first;
-    Transaction? txn;
-    if (_isEdit) {
-      txn = await s.ledger.getById(widget.id!);
-    } else if (_isRefund) {
-      txn = await s.ledger.getById(widget.refundOfId!);
-    }
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      _categories = cats;
-      if (_isEdit && txn != null) {
-        _existing = txn;
-        _kind = txn.kind == 'income' ? 'income' : 'expense';
-        _amountCtrl.text = Money.cents(txn.amountCents).format();
-        _noteCtrl.text = txn.note ?? '';
-        _tagsCtrl.text = TagService.decode(txn.tagsJson).join(', ');
-        _categoryId = txn.categoryId;
-        _date = DateTime.fromMillisecondsSinceEpoch(txn.occurredAt);
-      } else if (_isRefund && txn != null) {
-        _original = txn;
-      }
-    });
+  void applyState(VoidCallback fn) {
+    if (mounted) setState(fn);
   }
 
-  Future<void> _reloadCategories() async {
-    final s = _s;
-    if (s == null) return;
-    final cats = await s.ledger.watchCategories().first;
-    if (!mounted) return;
-    setState(() {
-      _categories = cats;
-      if (_categoryId != null && !cats.any((c) => c.id == _categoryId)) _categoryId = null;
-    });
-  }
-
-  Future<void> _openCategories() async {
-    await context.push('/categories');
-    if (mounted) await _reloadCategories();
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date ?? _s!.clock.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked == null) return;
-    final old = _date ?? _s!.clock.now();
-    setState(() => _date = DateTime(picked.year, picked.month, picked.day, old.hour, old.minute));
-  }
-
-  Future<void> _save() async {
-    final s = _s!;
-    try {
-      final money = Money.parse(_amountCtrl.text);
-      final tags = _tagsCtrl.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-      final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
-      final occurred = _date ?? s.clock.now();
-      if (_isRefund) {
-        await s.ledger.createRefund(originalId: widget.refundOfId!, amountCents: money.cents, occurredAt: occurred, note: note);
-      } else if (_isEdit) {
-        final existing = _existing;
-        if (existing == null) throw StateError('账目不存在');
-        if (existing.subtype == 'repayable' && money.cents != existing.amountCents) {
-          await s.repayment.updateAmount(existing.id, money.cents);
-          await s.ledger.updateTransaction(
-            id: existing.id,
-            categoryId: _categoryId,
-            clearCategory: _categoryId == null,
-            tags: tags,
-            note: note ?? '',
-            occurredAt: occurred,
-          );
-        } else {
-          await s.ledger.updateTransaction(
-            id: existing.id,
-            amountCents: money.cents,
-            categoryId: _categoryId,
-            clearCategory: _categoryId == null,
-            tags: tags,
-            note: note ?? '',
-            occurredAt: occurred,
-          );
-        }
-      } else {
-        await s.ledger.createTransaction(
-          kind: _kind,
-          amountCents: money.cents,
-          occurredAt: occurred,
-          categoryId: _categoryId,
-          tags: tags,
-          note: note,
-        );
-      }
-      s.notifyChanged();
-      if (!mounted) return;
-      if (!_isEdit && !_isRefund && _asRepayable && _kind == 'expense') {
-        context.pushReplacement('/repayment/new');
-      } else if (context.canPop()) {
-        context.pop();
-      }
-    } catch (e) {
-      final msg = e is FormatException ? '${AppStrings.of(context).tr('金额或日期无效：')}${e.message}' : '$e';
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-    }
-  }
-
+  Future<void> _init(AppServices s) => TransactionEditPageActions(this).initImpl(s);
+  Future<void> _reloadCategories() => TransactionEditPageActions(this).reloadCategoriesImpl();
+  Future<void> _openCategories() => TransactionEditPageActions(this).openCategoriesImpl();
+  Future<void> _pickDate() => TransactionEditPageActions(this).pickDateImpl();
+  Future<void> _save() => TransactionEditPageActions(this).saveImpl();
   Widget _quickExpenseAction(BuildContext context, {required IconData icon, required String label, required VoidCallback onTap}) {
     final t = PaperTheme.of(context);
     return OutlinedButton.icon(
