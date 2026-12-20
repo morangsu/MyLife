@@ -13,6 +13,7 @@ import '../data/pdf_render_service.dart';
 import '../domain/document_field_parser.dart';
 import 'pdf_preview_dialog.dart';
 part 'attachment_section_actions.dart';
+part 'attachment_section_recognition.dart';
 
 /// 可复用的重要附件区：发票/保单的图片或 PDF（仅这些附件会加密同步）。
 class AttachmentSection extends StatefulWidget {
@@ -78,7 +79,7 @@ class _AttachmentSectionState extends State<AttachmentSection> {
 
   Future<void> _pick() => AttachmentSectionActions(this).pickImpl();
   Future<void> _open(Attachment a) => AttachmentSectionActions(this).openImpl(a);
-  Future<void> _recognize(Attachment a) => AttachmentSectionActions(this).recognizeImpl(a);
+  Future<void> _recognize(Attachment a) => AttachmentSectionRecognition(this).recognizeImpl(a);
   bool _fieldsComplete(String ownerType, ExtractedDocFields f) => AttachmentSectionActions(this).fieldsCompleteImpl(ownerType, f);
   Future<void> _applyFields(AppServices s, ExtractedDocFields fields) => AttachmentSectionActions(this).applyFieldsImpl(s, fields);
   Future<void> _delete(Attachment a) => AttachmentSectionActions(this).deleteImpl(a);
