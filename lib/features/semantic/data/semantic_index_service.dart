@@ -14,6 +14,7 @@ import '../domain/chunking.dart';
 import '../domain/embedder.dart';
 part 'semantic_index_service_indexing.dart';
 part 'semantic_index_service_search.dart';
+part 'semantic_index_service_api.dart';
 
 /// 语义索引与检索（§5.5 / §6.3）：
 /// - 索引三模块实体（transaction / todo / journal）文本 chunk → BGE 向量 → embeddings 表（float32 BLOB，512 维）
@@ -44,72 +45,15 @@ class SemanticIndexService {
   /// 当前是否已启用 sqlite-vector 路径（供管理页/测试观测）。
   bool get sqlVectorReady => _vectorReady;
 
-  Future<bool> _ensureVectorReady() async {
-    if (!enableSqlVector) return false;
-    if (_vectorInitAttempted) return _vectorReady;
-    _vectorInitAttempted = true;
-    try {
-      await db.customStatement(
-        "SELECT vector_init('embeddings', 'embedding', 'type=FLOAT32,dimension=${embedder.dimension},distance=COSINE,normalized=1')",
-      );
-      _vectorReady = true;
-    } catch (e) {
-      _vectorReady = false;
-      if (kDebugMode) debugPrint('[perf] sqlite_vector init failed: $e');
-    }
-    return _vectorReady;
-  }
-
   Future<String> _textFor(String entityType, int entityId) => SemanticIndexIndexing(this).textForImpl(entityType, entityId);
   Future<int> indexEntity(String entityType, int entityId) => SemanticIndexIndexing(this).indexEntityImpl(entityType, entityId);
   Future<int> reindexAll() => SemanticIndexIndexing(this).reindexAllImpl();
   Future<int> countEmbeddings() => SemanticIndexIndexing(this).countEmbeddingsImpl();
   Future<int> countIndexableEntities() => SemanticIndexIndexing(this).countIndexableEntitiesImpl();
-  Future<List<SemanticHit>> search(
-    String query, {
-    int limit = 10,
-    double minScore = 0.01,
-    Set<String>? entityTypes,
-    String? excludeKey,
-  }) async {
-    final q = query.trim();
-    if (q.isEmpty) return const [];
-    final sw = Stopwatch()..start();
-    final qvec = await embedder.embed('$bgeQueryPrefix$q');
-    return _searchByVector(qvec, limit: limit, minScore: minScore, entityTypes: entityTypes, excludeKey: excludeKey, sw: sw);
-  }
-
-  /// 用一段自然语言（如 OCR 商户 + 金额 + 日期）找相似活跃实体（语义查重 / 推荐）。
-  Future<List<SemanticHit>> findSimilarText(
-    String text, {
-    int limit = 5,
-    double minScore = 0.5,
-    Set<String>? entityTypes,
-    String? excludeKey,
-  }) async {
-    final t = text.trim();
-    if (t.isEmpty) return const [];
-    final sw = Stopwatch()..start();
-    final vec = await embedder.embed('$bgeQueryPrefix$t');
-    return _searchByVector(vec, limit: limit, minScore: minScore, entityTypes: entityTypes, excludeKey: excludeKey, sw: sw);
-  }
-
-  /// 与某实体最相似的其它活跃实体（推荐）：用该实体首个 chunk 向量检索并排除自身。
-  Future<List<SemanticHit>> findSimilarToEntity(
-    String entityType,
-    int entityId, {
-    int limit = 3,
-    double minScore = 0.5,
-    Set<String>? entityTypes,
-  }) async {
-    final rows = await (db.select(db.embeddings)
-          ..where((e) => e.entityType.equals(entityType) & e.entityId.equals(entityId))
-          ..limit(1))
-        .get();
-    if (rows.isEmpty) return const [];
-    final vec = f32FromBytes(rows.first.embedding);
-    return _searchByVector(vec, limit: limit, minScore: minScore, entityTypes: entityTypes, excludeKey: '$entityType:$entityId', sw: Stopwatch()..start());
-  }
+  Future<bool> _ensureVectorReady() => SemanticIndexApi(this).ensureVectorReadyImpl();
+  Future<List<SemanticHit>> search(String query, {int limit = 10, double minScore = 0.01, Set<String>? entityTypes, String? excludeKey}) => SemanticIndexApi(this).searchImpl(query, limit: limit, minScore: minScore, entityTypes: entityTypes, excludeKey: excludeKey);
+  Future<List<SemanticHit>> findSimilarText(String text, {int limit = 5, double minScore = 0.5, Set<String>? entityTypes, String? excludeKey}) => SemanticIndexApi(this).findSimilarTextImpl(text, limit: limit, minScore: minScore, entityTypes: entityTypes, excludeKey: excludeKey);
+  Future<List<SemanticHit>> findSimilarToEntity(String entityType, int entityId, {int limit = 3, double minScore = 0.5, Set<String>? entityTypes}) => SemanticIndexApi(this).findSimilarToEntityImpl(entityType, entityId, limit: limit, minScore: minScore, entityTypes: entityTypes);
 
   Future<List<SemanticHit>> _searchByVector(List<double> qvec, {required int limit, required double minScore, Set<String>? entityTypes, String? excludeKey, Stopwatch? sw}) => SemanticIndexSearch(this).searchByVectorImpl(qvec, limit: limit, minScore: minScore, entityTypes: entityTypes, excludeKey: excludeKey, sw: sw);
   Future<List<SemanticHit>> _searchWithDartFallback(List<double> qvec, {required int limit, required double minScore, Set<String>? entityTypes, String? excludeKey}) => SemanticIndexSearch(this).searchWithDartFallbackImpl(qvec, limit: limit, minScore: minScore, entityTypes: entityTypes, excludeKey: excludeKey);
