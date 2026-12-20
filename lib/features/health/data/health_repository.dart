@@ -12,6 +12,7 @@ part 'health_repository_extras.dart';
 part 'health_repository_logs.dart';
 part 'health_repository_foods.dart';
 part 'health_repository_diet_writes.dart';
+part 'health_repository_writes.dart';
 
 /// 健康模块仓储（Round 40）：本地食物库（内置 + 自定义）、饮食/运动记录、每日与 7 日汇总、目标设置。
 /// 饮食日志保存营养快照，历史不随食物库修改而改变；删除走软删（可回收站恢复）。
@@ -40,56 +41,7 @@ class HealthRepository {
   Future<List<FoodOption>> listFoods({String query = ''}) => HealthRepositoryFoods(this).listFoodsImpl(query: query);
   Future<FoodOption?> findFoodByName(String name) => HealthRepositoryFoods(this).findFoodByNameImpl(name);
 
-  Future<int> saveCustomFood({
-    int? id,
-    required String name,
-    String? brand,
-    double? kcalPer100g,
-    double? proteinPer100g,
-    double? carbsPer100g,
-    double? fatPer100g,
-    String? servingLabel,
-    double? servingGrams,
-  }) async {
-    final n = name.trim();
-    if (n.isEmpty) throw ArgumentError('食物名称不能为空');
-    _nonNegative(kcalPer100g, '热量');
-    _nonNegative(proteinPer100g, '蛋白质');
-    _nonNegative(carbsPer100g, '碳水');
-    _nonNegative(fatPer100g, '脂肪');
-    _positive(servingGrams, '参考份量');
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    final b = _nonEmpty(brand);
-    final sl = _nonEmpty(servingLabel);
-    if (id == null) {
-      return db.into(db.foods).insert(FoodsCompanion.insert(
-            name: n,
-            brand: Value(b),
-            kcalPer100g: Value(kcalPer100g),
-            proteinPer100g: Value(proteinPer100g),
-            carbsPer100g: Value(carbsPer100g),
-            fatPer100g: Value(fatPer100g),
-            servingLabel: Value(sl),
-            servingGrams: Value(servingGrams),
-            createdAt: nowMs,
-            updatedAt: nowMs,
-          ));
-    }
-    final existing = await (db.select(db.foods)..where((f) => f.id.equals(id))).getSingleOrNull();
-    if (existing == null) throw StateError('食物不存在');
-    await (db.update(db.foods)..where((f) => f.id.equals(id))).write(FoodsCompanion(
-      name: Value(n),
-      brand: Value(b),
-      kcalPer100g: Value(kcalPer100g),
-      proteinPer100g: Value(proteinPer100g),
-      carbsPer100g: Value(carbsPer100g),
-      fatPer100g: Value(fatPer100g),
-      servingLabel: Value(sl),
-      servingGrams: Value(servingGrams),
-      updatedAt: Value(nowMs),
-    ));
-    return id;
-  }
+  Future<int> saveCustomFood({int? id, required String name, String? brand, double? kcalPer100g, double? proteinPer100g, double? carbsPer100g, double? fatPer100g, String? servingLabel, double? servingGrams}) => HealthRepositoryWrites(this).saveCustomFoodImpl(id: id, name: name, brand: brand, kcalPer100g: kcalPer100g, proteinPer100g: proteinPer100g, carbsPer100g: carbsPer100g, fatPer100g: fatPer100g, servingLabel: servingLabel, servingGrams: servingGrams);
 
   Future<void> deleteCustomFood(int id) => HealthRepositoryFoods(this).deleteCustomFoodImpl(id);
 
@@ -104,88 +56,8 @@ class HealthRepository {
   Future<ExerciseLog?> exerciseLogById(int id) => HealthRepositoryLogs(this).exerciseLogByIdImpl(id);
   Future<List<ExerciseLog>> exerciseLogsForDate(String date) => HealthRepositoryLogs(this).exerciseLogsForDateImpl(date);
 
-  Future<int> createExerciseLog({
-    required String localDate,
-    required String activityName,
-    String? category,
-    required int durationMin,
-    double? met,
-    double? caloriesBurned,
-    double? distanceKm,
-    String? note,
-    List<String> tags = const [],
-    String source = 'manual',
-    bool aiGenerated = false,
-  }) async {
-    final date = _checkDate(localDate);
-    final name = activityName.trim();
-    if (name.isEmpty) throw ArgumentError('运动名称不能为空');
-    if (durationMin <= 0) throw ArgumentError('运动时长需大于 0 分钟');
-    _nonNegative(met, 'MET');
-    _nonNegative(caloriesBurned, '消耗热量');
-    _nonNegative(distanceKm, '距离');
-    final src = _checkSource(source);
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    final id = await db.transaction(() async {
-      final id = await db.into(db.exerciseLogs).insert(ExerciseLogsCompanion.insert(
-            localDate: date,
-            activityName: name,
-            category: Value(_nonEmpty(category)),
-            durationMin: durationMin,
-            met: Value(met),
-            caloriesBurned: Value(caloriesBurned),
-            distanceKm: Value(distanceKm),
-            note: Value(_nonEmpty(note)),
-            tagsJson: Value(TagService.encode(tags)),
-            source: Value(src),
-            aiGenerated: Value(aiGenerated),
-            createdAt: nowMs,
-            updatedAt: nowMs,
-          ));
-      if (tags.isNotEmpty) await this.tags.sync(tags);
-      return id;
-    });
-    scheduleMicrotask(() => onEmbeddingNeeded?.call('exercise', id));
-    return id;
-  }
-
-  Future<void> updateExerciseLog(
-    int id, {
-    required String localDate,
-    required String activityName,
-    String? category,
-    required int durationMin,
-    double? met,
-    double? caloriesBurned,
-    double? distanceKm,
-    String? note,
-    List<String> tags = const [],
-  }) async {
-    final date = _checkDate(localDate);
-    final name = activityName.trim();
-    if (name.isEmpty) throw ArgumentError('运动名称不能为空');
-    if (durationMin <= 0) throw ArgumentError('运动时长需大于 0 分钟');
-    _nonNegative(met, 'MET');
-    _nonNegative(caloriesBurned, '消耗热量');
-    _nonNegative(distanceKm, '距离');
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    await db.transaction(() async {
-      await (db.update(db.exerciseLogs)..where((e) => e.id.equals(id))).write(ExerciseLogsCompanion(
-        localDate: Value(date),
-        activityName: Value(name),
-        category: Value(_nonEmpty(category)),
-        durationMin: Value(durationMin),
-        met: Value(met),
-        caloriesBurned: Value(caloriesBurned),
-        distanceKm: Value(distanceKm),
-        note: Value(_nonEmpty(note)),
-        tagsJson: Value(TagService.encode(tags)),
-        updatedAt: Value(nowMs),
-      ));
-      if (tags.isNotEmpty) await this.tags.sync(tags);
-    });
-    scheduleMicrotask(() => onEmbeddingNeeded?.call('exercise', id));
-  }
+  Future<int> createExerciseLog({required String localDate, required String activityName, String? category, required int durationMin, double? met, double? caloriesBurned, double? distanceKm, String? note, List<String> tags = const [], String source = 'manual', bool aiGenerated = false}) => HealthRepositoryWrites(this).createExerciseLogImpl(localDate: localDate, activityName: activityName, category: category, durationMin: durationMin, met: met, caloriesBurned: caloriesBurned, distanceKm: distanceKm, note: note, tags: tags, source: source, aiGenerated: aiGenerated);
+  Future<void> updateExerciseLog(int id, {required String localDate, required String activityName, String? category, required int durationMin, double? met, double? caloriesBurned, double? distanceKm, String? note, List<String> tags = const []}) => HealthRepositoryWrites(this).updateExerciseLogImpl(id, localDate: localDate, activityName: activityName, category: category, durationMin: durationMin, met: met, caloriesBurned: caloriesBurned, distanceKm: distanceKm, note: note, tags: tags);
 
   Future<void> softDeleteExerciseLog(int id) => HealthRepositoryLogs(this).softDeleteExerciseLogImpl(id);
 
