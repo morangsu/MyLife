@@ -158,73 +158,8 @@ extension BackupMergeOps on BackupService {
                 .write(CreditCardBillsCompanion(repaymentTxnId: Value(rep)));
           }
         }
-        final existingRepay = {for (final r in await db.select(db.repayableItems).get()) r.transactionId};
-        for (final r in tRepays) {
-          final txn = txnMap[r.transactionId];
-          if (txn == null || existingRepay.contains(txn)) continue;
-          await db.into(db.repayableItems).insert(RepayableItemsCompanion.insert(
-                transactionId: Value(txn),
-                amortizeMode: r.amortizeMode,
-                expectedUses: Value(r.expectedUses),
-                expectedMonths: Value(r.expectedMonths),
-                startDate: r.startDate,
-                status: Value(r.status),
-              ));
-          existingRepay.add(txn);
-        }
-        final existingUsage = {for (final u in await db.select(db.usageLogs).get()) '${u.transactionId}|${u.usedAt}'};
-        for (final u in tUsages) {
-          final txn = txnMap[u.transactionId];
-          if (txn == null) continue;
-          final k = '$txn|${u.usedAt}';
-          if (existingUsage.contains(k)) continue;
-          await db.into(db.usageLogs).insert(UsageLogsCompanion.insert(transactionId: txn, usedAt: u.usedAt, note: Value(u.note)));
-          existingUsage.add(k);
-        }
-        final existingSubs = {for (final s in await db.select(db.subscriptions).get()) s.transactionId};
-        for (final s in tSubs) {
-          final txn = txnMap[s.transactionId];
-          if (txn == null || existingSubs.contains(txn)) continue;
-          await db.into(db.subscriptions).insert(SubscriptionsCompanion.insert(
-                transactionId: Value(txn),
-                billingCycle: s.billingCycle,
-                nextBillingAt: Value(s.nextBillingAt),
-                autoRenew: Value(s.autoRenew),
-                remindSentAt: Value(s.remindSentAt),
-                status: Value(s.status),
-              ));
-          existingSubs.add(txn);
-        }
-        final existingIns = {for (final s in await db.select(db.insurances).get()) s.transactionId};
-        for (final s in tIns) {
-          final txn = txnMap[s.transactionId];
-          if (txn == null || existingIns.contains(txn)) continue;
-          await db.into(db.insurances).insert(InsurancesCompanion.insert(
-                transactionId: Value(txn),
-                policyNo: Value(s.policyNo),
-                insurer: Value(s.insurer),
-                coverageAmountCents: Value(s.coverageAmountCents),
-                coverageStart: Value(s.coverageStart),
-                coverageEnd: Value(s.coverageEnd),
-              ));
-          existingIns.add(txn);
-        }
-        final existingInv = {for (final i in await db.select(db.invoices).get()) i.transactionId};
-        for (final i in tInvs) {
-          final txn = txnMap[i.transactionId];
-          if (txn == null || existingInv.contains(txn)) continue;
-          await db.into(db.invoices).insert(InvoicesCompanion.insert(
-                transactionId: Value(txn),
-                invoiceNo: Value(i.invoiceNo),
-                seller: Value(i.seller),
-                buyer: Value(i.buyer),
-                taxAmountCents: Value(i.taxAmountCents),
-                imagePath: Value(i.imagePath),
-                imageSha256: Value(i.imageSha256),
-              ));
-          existingInv.add(txn);
-          addedInvoices++;
-        }
+        addedInvoices += await mergeTransactionExtras(db, txnMap, tRepays, tUsages, tSubs, tIns, tInvs);
+
         final ab = await mergeAttachmentsBudgets(db, attachments, tempAtt, tAtts, tBudgets, txnMap, catMap);
         addedAttachments += ab.addedAttachments;
         addedBudgets += ab.addedBudgets;
