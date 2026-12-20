@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
+part 'credit_repository_helpers.dart';
 
 /// 信用卡数据层（§6.7 / RFC-015 / RFC-022 / RFC-027）。
 /// 消费记 expense；还款记 transfer（不计收支/预算）；账单金额可 NULL 待填。
@@ -24,16 +25,8 @@ class CreditRepository {
 
   // ---------- 卡片 ----------
 
-  Stream<List<CreditCard>> watchCards() {
-    final q = db.select(db.creditCards)
-      ..where((c) => c.deletedAt.isNull() & c.status.equals('active'))
-      ..orderBy([(c) => OrderingTerm.asc(c.id)]);
-    return q.watch();
-  }
-
-  Future<CreditCard?> getCard(int id) async {
-    return (db.select(db.creditCards)..where((c) => c.id.equals(id))).getSingleOrNull();
-  }
+  Stream<List<CreditCard>> watchCards() => CreditRepositoryHelpers(this).watchCardsImpl();
+  Future<CreditCard?> getCard(int id) => CreditRepositoryHelpers(this).getCardImpl(id);
 
   Future<int> createCard({
     required String bankName,
@@ -99,22 +92,9 @@ class CreditRepository {
   }
 
   /// 删除卡片：软删除（30 天回收站）。
-  Future<void> softDeleteCard(int id) async {
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    await (db.update(db.creditCards)..where((c) => c.id.equals(id)))
-        .write(CreditCardsCompanion(deletedAt: Value(nowMs), updatedAt: Value(nowMs)));
-  }
+  Future<void> softDeleteCard(int id) => CreditRepositoryHelpers(this).softDeleteCardImpl(id);
 
-  // ---------- 账单 ----------
-
-  Stream<List<CreditCardBill>> watchBills(int cardId) {
-    final q = db.select(db.creditCardBills)
-      ..where((b) => b.cardId.equals(cardId) & b.deletedAt.isNull())
-      ..orderBy([(b) => OrderingTerm.desc(b.statementMonth)]);
-    return q.watch();
-  }
-
-  /// 汇总该卡所有未删除账单：待还合计、累计已还、最近一期账单金额。
+  Stream<List<CreditCardBill>> watchBills(int cardId) => CreditRepositoryHelpers(this).watchBillsImpl(cardId);
   Future<CreditCardSummary> cardSummary(int cardId) async {
     final bills = await (db.select(db.creditCardBills)
           ..where((b) => b.cardId.equals(cardId) & b.deletedAt.isNull()))
@@ -143,11 +123,7 @@ class CreditRepository {
     return CreditCardSummary(billCount: bills.length, latestStatementCents: latest, outstandingCents: outstanding, paidTotalCents: paidAll);
   }
 
-  Future<CreditCardBill?> getBill(int id) async {
-    return (db.select(db.creditCardBills)..where((b) => b.id.equals(id))).getSingleOrNull();
-  }
-
-  /// 每账期自动建占位账单（金额 NULL 待填，due_date 按 due_day clamp；已有不覆盖）。
+  Future<CreditCardBill?> getBill(int id) => CreditRepositoryHelpers(this).getBillImpl(id);
   Future<CreditCardBill?> ensureBillForMonth(int cardId, String month) async {
     final card = await getCard(cardId);
     if (card == null || card.deletedAt != null) throw StateError('卡片不存在');
@@ -226,18 +202,7 @@ class CreditRepository {
   }
 
   /// 累计已还 = SUM(transactions.amount_cents) WHERE credit_card_bill_id=:billId AND subtype='credit_card_repayment' AND kind='transfer'。
-  Future<int> paidTotal(int billId) async {
-    final rows = await (db.select(db.transactions)
-          ..where((t) =>
-              t.deletedAt.isNull() &
-              t.creditCardBillId.equals(billId) &
-              t.subtype.equals('credit_card_repayment') &
-              t.kind.equals('transfer')))
-        .get();
-    return rows.fold<int>(0, (a, b) => a + b.amountCents);
-  }
-
-  /// 确认还款：同事务生成 transfer 流水 + 更新账单指针与状态（§6.7）。
+  Future<int> paidTotal(int billId) => CreditRepositoryHelpers(this).paidTotalImpl(billId);
   Future<int> payBill({
     required int billId,
     required int amountCents,
@@ -296,23 +261,7 @@ class CreditRepository {
   }
 
   /// 逾期检查（catchUp）：due_date < 今天且 pending/partial → overdue。
-  Future<void> checkOverdue() async {
-    final today = localDate(clock.now());
-    final rows = await (db.select(db.creditCardBills)
-          ..where((b) =>
-              b.deletedAt.isNull() &
-              b.dueDate.isSmallerThanValue(today) &
-              b.status.isIn(['pending', 'partial'])))
-        .get();
-    for (final b in rows) {
-      await (db.update(db.creditCardBills)..where((x) => x.id.equals(b.id)))
-          .write(const CreditCardBillsCompanion(status: Value('overdue')));
-    }
-  }
+  Future<void> checkOverdue() => CreditRepositoryHelpers(this).checkOverdueImpl();
 
-  Future<void> softDeleteBill(int id) async {
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    await (db.update(db.creditCardBills)..where((b) => b.id.equals(id)))
-        .write(CreditCardBillsCompanion(deletedAt: Value(nowMs), updatedAt: Value(nowMs)));
-  }
+  Future<void> softDeleteBill(int id) => CreditRepositoryHelpers(this).softDeleteBillImpl(id);
 }
