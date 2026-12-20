@@ -225,54 +225,10 @@ extension BackupMergeOps on BackupService {
           existingInv.add(txn);
           addedInvoices++;
         }
-        final existingAttByKey = <String>{};
-        for (final a in await db.select(db.attachments).get()) {
-          existingAttByKey.add('${a.ownerType}|${a.ownerId}|${a.sha256}|${a.fileName}');
-        }
-        for (final a in tAtts) {
-          final ownerId = txnMap[a.ownerId];
-          if (ownerId == null) continue;
-          final k = '${a.ownerType}|$ownerId|${a.sha256}|${a.fileName}';
-          if (existingAttByKey.contains(k)) continue;
-          var localPath = a.localPath;
-          final plain = await tempAtt.readPlainOrNull(a.localPath);
-          if (plain != null) {
-            localPath = await attachments.persistPlainBytes(plain: plain, sha: a.sha256, mime: a.mime, fileName: a.fileName);
-          }
-          await db.into(db.attachments).insert(AttachmentsCompanion.insert(
-                ownerType: a.ownerType,
-                ownerId: ownerId,
-                sha256: a.sha256,
-                fileName: a.fileName,
-                mime: a.mime,
-                sizeBytes: Value(a.sizeBytes),
-                localPath: localPath,
-                deletedAt: Value(a.deletedAt),
-                createdAt: a.createdAt,
-                updatedAt: a.updatedAt,
-              ));
-          existingAttByKey.add(k);
-          addedAttachments++;
-        }
-        final existingBudgetKeys = {for (final b in await db.select(db.budgets).get()) '${b.month}|${b.categoryId}'};
-        for (final b in tBudgets) {
-          final cat = b.categoryId == 0 ? 0 : catMap[b.categoryId];
-          if (cat == null) continue;
-          final k = '${b.month}|$cat';
-          if (existingBudgetKeys.contains(k)) {
-            skippedBudgets++;
-            continue;
-          }
-          await db.into(db.budgets).insert(BudgetsCompanion.insert(
-                month: b.month,
-                categoryId: Value(cat),
-                limitCents: b.limitCents,
-                createdAt: b.createdAt,
-                updatedAt: b.updatedAt,
-              ));
-          existingBudgetKeys.add(k);
-          addedBudgets++;
-        }
+        final ab = await mergeAttachmentsBudgets(db, attachments, tempAtt, tAtts, tBudgets, txnMap, catMap);
+        addedAttachments += ab.addedAttachments;
+        addedBudgets += ab.addedBudgets;
+        skippedBudgets += ab.skippedBudgets;
         final tj = await mergeTodoJournalData(db, tTodos, tSubtasks, tJournals);
         addedTodos += tj.addedTodos;
         skippedTodos += tj.skippedTodos;
