@@ -19,6 +19,7 @@ part 'backup_import_mappers.dart';
 part 'backup_import_mappers_data.dart';
 part 'backup_import_mappers_post.dart';
 part 'backup_merge_phases.dart';
+part 'backup_merge_phases_data.dart';
 
 /// 本地备份（§10.1 / RFC-030）：
 /// - zip 包：data.json（schema_version=1 + 全部表数据）+ images/
