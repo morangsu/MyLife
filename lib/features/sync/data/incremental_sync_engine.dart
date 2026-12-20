@@ -18,6 +18,7 @@ part 'incremental_sync_engine_base.dart';
 part 'incremental_sync_engine_apply.dart';
 part 'incremental_sync_engine_publish.dart';
 part 'incremental_sync_engine_rows.dart';
+part 'incremental_sync_engine_query.dart';
 
 /// 增量加密同步引擎（Round 41a，纯数据层）：
 /// - 远端 `P.d/`：`manifest.bin`（加密清单）、`base-<gen>.bin`（加密基线）、`delta-<gen>-<device>-<seq>.bin`（加密增量）
@@ -152,128 +153,13 @@ class IncrementalSyncEngine {
   Future<void> _updateLocalRow(SyncTableSpec spec, _TableSchema schema, String localKey, Map<String, dynamic> local) => IncrementalSyncEngineRows(this).updateLocalRowImpl(spec, schema, localKey, local);
   Future<void> _deleteLocalRow(SyncTableSpec spec, _TableSchema schema, String localKey) => IncrementalSyncEngineRows(this).deleteLocalRowImpl(spec, schema, localKey);
 
-  Map<String, dynamic> _canonicalizeRaw(SyncTableSpec spec, _TableSchema schema, Map<String, dynamic> raw) {
-    final out = <String, dynamic>{};
-    for (final f in schema.fields) {
-      final v = raw[f];
-      if (spec.refs.containsKey(f)) {
-        if (v == null) {
-          out[f] = null;
-        } else if (v is num && v == 0) {
-          out[f] = 0;
-        } else {
-          final target = spec.refs[f]!;
-          out[f] = _itemsByKey[_k(target, '$v')]?.gid;
-        }
-      } else {
-        out[f] = _norm(schema, f, v);
-      }
-    }
-    return out;
-  }
-
-  Future<Map<String, Map<String, dynamic>>> _buildCanonicalTable(SyncTableSpec spec) async {
-    final schema = _schemas[spec.entity]!;
-    final rows = await _loadRawRows(spec.entity);
-    final out = <String, Map<String, dynamic>>{};
-    for (final raw in rows) {
-      final lk = _localKeyFromRaw(spec, raw);
-      out[lk] = _canonicalizeRaw(spec, schema, raw);
-    }
-    return out;
-  }
-
-  Map<String, dynamic> _normalizeRemoteRow(SyncTableSpec spec, _TableSchema schema, Map<String, dynamic> row) {
-    final out = <String, dynamic>{};
-    for (final f in schema.fields) {
-      final v = row[f];
-      out[f] = spec.refs.containsKey(f) ? v : _norm(schema, f, v);
-    }
-    return out;
-  }
-
-  Map<String, dynamic> _toLocalRow(SyncTableSpec spec, _TableSchema schema, Map<String, dynamic> canonical) {
-    final out = <String, dynamic>{};
-    for (final f in schema.fields) {
-      final v = canonical[f];
-      if (spec.refs.containsKey(f)) {
-        if (v == null) {
-          out[f] = null;
-        } else if (v is num && v == 0) {
-          out[f] = 0;
-        } else {
-          final target = spec.refs[f]!;
-          final ti = _itemsByGid[v.toString()];
-          final exists = ti != null && ti.state == 'active' && _itemsByKey.containsKey(_k(target, ti.localKey));
-          if (!exists) {
-            final col = schema.cols[f];
-            if (f == 'category_id') {
-              out[f] = 0;
-            } else if (col != null && !col.notNull) {
-              out[f] = null;
-            } else {
-              throw _UnresolvedReference('缺少引用 ${spec.entity}.$f -> $target:$v');
-            }
-          } else {
-            out[f] = int.tryParse(ti.localKey) ?? ti.localKey;
-          }
-        }
-      } else {
-        out[f] = _norm(schema, f, v);
-      }
-    }
-    return out;
-  }
-
-  static bool _eq(dynamic a, dynamic b) {
-    if (a == null && b == null) return true;
-    if (a == null || b == null) return false;
-    if (a is num && b is num) return a == b;
-    return a == b;
-  }
-
-  String _naturalKey(SyncTableSpec spec, Map<String, dynamic> canonical) {
-    final parts = <String>[];
-    for (final k in spec.naturalKey) {
-      parts.add(jsonEncode(canonical[k]));
-    }
-    if (spec.keyWithDeletedFlag) {
-      parts.add(canonical['deleted_at'] != null ? 'd1' : 'd0');
-    }
-    return parts.join('|');
-  }
-
-  Future<String?> _findNaturalMatch(
-    SyncTableSpec spec,
-    Map<String, dynamic> remote, {
-    bool onlyUnsynced = false,
-    bool allowFallback = false,
-  }) async {
-    if (spec.naturalKey.isEmpty) return null;
-    final nk = _naturalKey(spec, remote);
-    final local = await _buildCanonicalTable(spec);
-    bool eligible(String localKey) {
-      if (!onlyUnsynced) return true;
-      return _itemsByKey[_k(spec.entity, localKey)]?.baseJson == null;
-    }
-    for (final e in local.entries) {
-      if (!eligible(e.key)) continue;
-      if (_naturalKey(spec, e.value) == nk) return e.key;
-    }
-    if (!allowFallback || spec.fallbackKey.isEmpty) return null;
-    String fb(Map<String, dynamic> r) => jsonEncode([for (final k in spec.fallbackKey) r[k]]);
-    final targetFb = fb(remote);
-    String? found;
-    var count = 0;
-    for (final e in local.entries) {
-      if (!eligible(e.key)) continue;
-      if (fb(e.value) == targetFb) {
-        found = e.key;
-        count++;
-      }
-    }
-    return count == 1 ? found : null;
-  }
+  Map<String, dynamic> _canonicalizeRaw(SyncTableSpec spec, _TableSchema schema, Map<String, dynamic> raw) => IncrementalSyncEngineQuery(this).canonicalizeRawImpl(spec, schema, raw);
+  Future<Map<String, Map<String, dynamic>>> _buildCanonicalTable(SyncTableSpec spec) => IncrementalSyncEngineQuery(this).buildCanonicalTableImpl(spec);
+  Map<String, dynamic> _normalizeRemoteRow(SyncTableSpec spec, _TableSchema schema, Map<String, dynamic> row) => IncrementalSyncEngineQuery(this).normalizeRemoteRowImpl(spec, schema, row);
+  Map<String, dynamic> _toLocalRow(SyncTableSpec spec, _TableSchema schema, Map<String, dynamic> canonical) => IncrementalSyncEngineQuery(this).toLocalRowImpl(spec, schema, canonical);
+  static bool _eq(dynamic a, dynamic b) => IncrementalSyncEngineQuery._eq(a, b);
+  String _naturalKey(SyncTableSpec spec, Map<String, dynamic> canonical) => IncrementalSyncEngineQuery(this).naturalKeyImpl(spec, canonical);
+  Future<String?> _findNaturalMatch(SyncTableSpec spec, Map<String, dynamic> remote, {bool onlyUnsynced = false, bool allowFallback = false}) => IncrementalSyncEngineQuery(this).findNaturalMatchImpl(spec, remote, onlyUnsynced: onlyUnsynced, allowFallback: allowFallback);
 
   Future<void> _applyRemoteOps(List<SyncOp> ops) => IncrementalSyncEngineApply(this).applyRemoteOpsImpl(ops);
   Future<void> _applyOne(SyncOp op) => IncrementalSyncEngineApply(this).applyOneImpl(op);
