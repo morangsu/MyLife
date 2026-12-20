@@ -5,7 +5,9 @@ import '../../../app/app_scope.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
 import '../data/ai_chat_history.dart';
+import '../data/ai_config_store.dart';
 import '../domain/ai_chat_models.dart';
+import '../domain/ai_cost.dart';
 
 class _ChatEntry {
   final bool fromUser;
@@ -13,6 +15,7 @@ class _ChatEntry {
   final List<AiActionOutcome> actions;
   final List<AiToolCall> pending;
   final bool fallback;
+  final AiUsage? usage;
 
   const _ChatEntry({
     required this.fromUser,
@@ -20,6 +23,7 @@ class _ChatEntry {
     this.actions = const [],
     this.pending = const [],
     this.fallback = false,
+    this.usage,
   });
 }
 
@@ -36,6 +40,10 @@ class _AiChatPageState extends State<AiChatPage> {
   final _scroll = ScrollController();
   final List<_ChatEntry> _entries = [];
   bool _sending = false;
+  bool _cancelling = false;
+  AiCancelToken? _cancelToken;
+  String _streamingText = '';
+  AiConfig _aiConfig = const AiConfig();
   AppServices? _s;
   bool _historyLoaded = false;
 
@@ -49,7 +57,15 @@ class _AiChatPageState extends State<AiChatPage> {
         _historyLoaded = true;
         _restoreHistory(s);
       }
+      _refreshConfig(s);
     }
+  }
+
+  Future<void> _refreshConfig(AppServices s) async {
+    try {
+      final cfg = await s.aiConfigStore.loadConfig();
+      if (mounted) setState(() => _aiConfig = cfg);
+    } catch (_) {}
   }
 
   Future<void> _restoreHistory(AppServices s) async {
@@ -57,7 +73,17 @@ class _AiChatPageState extends State<AiChatPage> {
       final list = await s.aiHistory.load();
       if (!mounted || list.isEmpty) return;
       setState(() {
-        _entries.addAll([for (final e in list) _ChatEntry(fromUser: e.fromUser, text: e.text)]);
+        _entries.addAll([
+          for (final e in list)
+            _ChatEntry(
+              fromUser: e.fromUser,
+              text: e.text,
+              actions: e.actions,
+              pending: e.pending,
+              fallback: e.fallback,
+              usage: e.usage,
+            ),
+        ]);
       });
       _scrollBottom();
     } catch (_) {}
@@ -65,12 +91,23 @@ class _AiChatPageState extends State<AiChatPage> {
 
   Future<void> _persist() async {
     try {
-      await _s!.aiHistory.save([for (final e in _entries) AiChatHistoryEntry(fromUser: e.fromUser, text: e.text)]);
+      await _s!.aiHistory.save([
+        for (final e in _entries)
+          AiChatHistoryEntry(
+            fromUser: e.fromUser,
+            text: e.text,
+            actions: e.actions,
+            pending: e.pending,
+            fallback: e.fallback,
+            usage: e.usage,
+          ),
+      ]);
     } catch (_) {}
   }
 
   @override
   void dispose() {
+    _cancelToken?.cancel();
     _ctrl.dispose();
     _scroll.dispose();
     super.dispose();
@@ -90,26 +127,93 @@ class _AiChatPageState extends State<AiChatPage> {
     final history = <AiChatMessage>[
       for (final e in _entries) AiChatMessage(role: e.fromUser ? 'user' : 'assistant', content: e.text),
     ];
+    try {
+      _aiConfig = await s.aiConfigStore.loadConfig();
+    } catch (_) {}
+    final token = AiCancelToken();
     setState(() {
       _entries.add(_ChatEntry(fromUser: true, text: text));
       _sending = true;
+      _cancelling = false;
+      _cancelToken = token;
+      _streamingText = '';
     });
     _scrollBottom();
-    _persist();
-    final reply = await s.aiChat.send(text, history: history);
-    if (!mounted) return;
-    setState(() {
-      _entries.add(_ChatEntry(
-        fromUser: false,
-        text: reply.reply,
-        actions: reply.actions,
-        pending: reply.pendingActions,
-        fallback: reply.fallback,
-      ));
-      _sending = false;
-    });
-    _persist();
-    _scrollBottom();
+    await _persist();
+    try {
+      await for (final ev in s.aiChat.sendStream(text, history: history, cancelToken: token)) {
+        if (!mounted) return;
+        if (ev is AiChatStreamDelta) {
+          setState(() => _streamingText += ev.text);
+          _scrollBottom();
+        } else if (ev is AiChatStreamDone) {
+          final reply = ev.reply;
+          setState(() {
+            _entries.add(_ChatEntry(
+              fromUser: false,
+              text: reply.reply,
+              actions: reply.actions,
+              pending: reply.pendingActions,
+              fallback: reply.fallback,
+              usage: reply.usage,
+            ));
+            _sending = false;
+            _cancelling = false;
+            _cancelToken = null;
+            _streamingText = '';
+          });
+          await _persist();
+          _scrollBottom();
+          return;
+        } else if (ev is AiChatStreamCancelled) {
+          final partial = (ev.partialText.isNotEmpty ? ev.partialText : _streamingText).trim();
+          final content = partial.isEmpty ? '已取消生成。' : '$partial\n\n（已取消生成）';
+          setState(() {
+            _entries.add(_ChatEntry(fromUser: false, text: content, fallback: true));
+            _sending = false;
+            _cancelling = false;
+            _cancelToken = null;
+            _streamingText = '';
+          });
+          await _persist();
+          _scrollBottom();
+          return;
+        }
+      }
+      if (!mounted) return;
+      if (_sending) {
+        setState(() {
+          _entries.add(const _ChatEntry(fromUser: false, text: 'AI 未返回完整结果，请重试。', fallback: true));
+          _sending = false;
+          _cancelling = false;
+          _cancelToken = null;
+          _streamingText = '';
+        });
+        await _persist();
+      }
+    } catch (e) {
+      if (!mounted) return;
+      final partial = _streamingText.trim();
+      final cancelled = token.isCancelled;
+      final msg = cancelled
+          ? (partial.isEmpty ? '已取消生成。' : '$partial\n\n（已取消生成）')
+          : 'AI 调用失败：$e';
+      setState(() {
+        _entries.add(_ChatEntry(fromUser: false, text: msg, fallback: true));
+        _sending = false;
+        _cancelling = false;
+        _cancelToken = null;
+        _streamingText = '';
+      });
+      await _persist();
+      _scrollBottom();
+    }
+  }
+
+  void _cancel() {
+    if (!_sending || _cancelling) return;
+    setState(() => _cancelling = true);
+    _cancelToken?.cancel();
   }
 
   Future<void> _confirmPending(int index) async {
@@ -121,29 +225,63 @@ class _AiChatPageState extends State<AiChatPage> {
     s.notifyChanged();
     if (!mounted) return;
     setState(() {
-      _entries[index] = _ChatEntry(fromUser: false, text: entry.text, actions: outcomes, fallback: entry.fallback);
+      _entries[index] = _ChatEntry(
+        fromUser: false,
+        text: entry.text,
+        actions: outcomes,
+        pending: const [],
+        fallback: entry.fallback,
+        usage: entry.usage,
+      );
     });
+    await _persist();
     _scrollBottom();
   }
 
-  Future<void> _undo(AiActionOutcome action) async {
+  Future<void> _undo(int entryIndex, int actionIndex) async {
     final s = context.services;
+    if (entryIndex < 0 || entryIndex >= _entries.length) return;
+    final entry = _entries[entryIndex];
+    if (actionIndex < 0 || actionIndex >= entry.actions.length) return;
+    final action = entry.actions[actionIndex];
     final auditId = action.auditId;
-    if (auditId == null) return;
+    if (auditId == null || action.undone) return;
     final out = await s.aiAudit.rollback(auditId);
     if (!mounted) return;
+    var undone = out.status == 'rolled_back';
     if (out.status == 'conflict' && out.restorableFields.isNotEmpty) {
       final chosen = await _pickFields(out.restorableFields);
-      if (chosen != null && chosen.isNotEmpty) {
-        final partial = await s.aiAudit.rollback(auditId, fields: chosen);
-        s.notifyChanged();
-        _snack(partial.message);
-        return;
-      }
-      if (chosen == null) return;
+      if (chosen == null || chosen.isEmpty) return;
+      final partial = await s.aiAudit.rollback(auditId, fields: chosen);
+      s.notifyChanged();
+      _snack(partial.message);
+      undone = partial.status == 'rolled_back' || partial.status == 'partial';
+    } else {
+      s.notifyChanged();
+      _snack(out.message);
     }
-    s.notifyChanged();
-    _snack(out.message);
+    if (undone && mounted) {
+      _markActionUndone(entryIndex, actionIndex);
+      await _persist();
+    }
+  }
+
+  void _markActionUndone(int entryIndex, int actionIndex) {
+    if (entryIndex < 0 || entryIndex >= _entries.length) return;
+    final e = _entries[entryIndex];
+    if (actionIndex < 0 || actionIndex >= e.actions.length) return;
+    final actions = [...e.actions];
+    actions[actionIndex] = actions[actionIndex].copyWith(undone: true);
+    setState(() {
+      _entries[entryIndex] = _ChatEntry(
+        fromUser: e.fromUser,
+        text: e.text,
+        actions: actions,
+        pending: e.pending,
+        fallback: e.fallback,
+        usage: e.usage,
+      );
+    });
   }
 
   Future<List<String>?> _pickFields(List<String> restorable) {
@@ -227,19 +365,22 @@ class _AiChatPageState extends State<AiChatPage> {
                       itemCount: _entries.length + (_sending ? 1 : 0),
                       itemBuilder: (context, i) {
                         if (i >= _entries.length) {
+                          if (_streamingText.isNotEmpty) {
+                            return _aiBubble(t, _ChatEntry(fromUser: false, text: _streamingText), -1);
+                          }
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             child: Row(
                               children: [
                                 const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                                 const SizedBox(width: 10),
-                                Text('AI 正在思考…', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                Text(_cancelling ? '正在取消…' : 'AI 正在思考…', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               ],
                             ),
                           );
                         }
                         final e = _entries[i];
-                        return e.fromUser ? _userBubble(t, e.text) : _aiBubble(t, e);
+                        return e.fromUser ? _userBubble(t, e.text) : _aiBubble(t, e, i);
                       },
                     ),
             ),
@@ -267,7 +408,10 @@ class _AiChatPageState extends State<AiChatPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton(onPressed: _sending ? null : () => _send(), child: const Text('发送')),
+                  if (_sending)
+                    OutlinedButton(onPressed: _cancelling ? null : _cancel, child: Text(_cancelling ? '取消中…' : '取消请求'))
+                  else
+                    FilledButton(onPressed: () => _send(), child: const Text('发送')),
                 ],
               ),
             ),
@@ -297,7 +441,7 @@ class _AiChatPageState extends State<AiChatPage> {
     );
   }
 
-  Widget _aiBubble(PaperTheme t, _ChatEntry e) {
+  Widget _aiBubble(PaperTheme t, _ChatEntry e, int entryIndex) {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
@@ -308,6 +452,13 @@ class _AiChatPageState extends State<AiChatPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(e.text.isEmpty ? '（无回复文本）' : e.text, style: TextStyle(fontSize: 13, height: 1.7, color: t.colors.text)),
+              if (e.usage != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '用量 ${e.usage!.totalTokens} tokens · 估算 ${formatAiCostYuan(estimateAiCostYuan(promptTokens: e.usage!.promptTokens, completionTokens: e.usage!.completionTokens, inputPricePerMillion: _aiConfig.inputPricePerMillion, outputPricePerMillion: _aiConfig.outputPricePerMillion))}',
+                  style: TextStyle(fontSize: 11, color: t.colors.hint),
+                ),
+              ],
               if (e.pending.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Container(
@@ -325,15 +476,18 @@ class _AiChatPageState extends State<AiChatPage> {
                         children: [
                           TextButton(
                             onPressed: () {
-                              final idx = _entries.indexOf(e);
-                              if (idx >= 0) setState(() => _entries[idx] = _ChatEntry(fromUser: false, text: e.text));
+                              final idx = entryIndex >= 0 ? entryIndex : _entries.indexOf(e);
+                              if (idx >= 0) {
+                                setState(() => _entries[idx] = _ChatEntry(fromUser: false, text: e.text, fallback: e.fallback, usage: e.usage));
+                                _persist();
+                              }
                             },
                             child: const Text('取消', style: TextStyle(fontSize: 12)),
                           ),
                           const SizedBox(width: 4),
                           FilledButton(
                             onPressed: () {
-                              final idx = _entries.indexOf(e);
+                              final idx = entryIndex >= 0 ? entryIndex : _entries.indexOf(e);
                               if (idx >= 0) _confirmPending(idx);
                             },
                             style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
@@ -345,31 +499,32 @@ class _AiChatPageState extends State<AiChatPage> {
                   ),
                 ),
               ],
-              for (final a in e.actions) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: t.colors.surface2,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(a.ok ? Icons.check_circle_outline : Icons.error_outline, size: 16, color: a.ok ? t.colors.success : t.colors.danger),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(a.message, style: TextStyle(fontSize: 12, color: a.ok ? t.colors.text2 : t.colors.danger)),
-                      ),
-                      if (a.ok && a.auditId != null)
-                        TextButton(
-                          onPressed: () => _undo(a),
-                          style: TextButton.styleFrom(minimumSize: const Size(0, 28), padding: const EdgeInsets.symmetric(horizontal: 6)),
-                          child: const Text('撤销', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              for (var ai = 0; ai < e.actions.length; ai++)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: t.colors.surface2,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(e.actions[ai].ok ? Icons.check_circle_outline : Icons.error_outline, size: 16, color: e.actions[ai].ok ? t.colors.success : t.colors.danger),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(e.actions[ai].message + (e.actions[ai].undone ? '（已撤销）' : ''), style: TextStyle(fontSize: 12, color: e.actions[ai].ok ? t.colors.text2 : t.colors.danger)),
                         ),
-                    ],
+                        if (e.actions[ai].ok && e.actions[ai].auditId != null && !e.actions[ai].undone)
+                          TextButton(
+                            onPressed: entryIndex >= 0 ? () => _undo(entryIndex, ai) : null,
+                            style: TextButton.styleFrom(minimumSize: const Size(0, 28), padding: const EdgeInsets.symmetric(horizontal: 6)),
+                            child: const Text('撤销', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
             ],
           ),
         ),

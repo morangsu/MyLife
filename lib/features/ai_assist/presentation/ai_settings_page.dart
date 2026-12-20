@@ -5,6 +5,7 @@ import '../../../core/security/url_safety.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
 import '../data/ai_config_store.dart';
+import '../domain/ai_cost.dart';
 import '../data/ai_usage_store.dart';
 
 /// A-09 AI 设置：总开关、后端（OpenAI 兼容）、模型、API Key（安全存储）、日记可读范围。
@@ -20,6 +21,8 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
   final _baseUrlCtrl = TextEditingController();
   final _modelCtrl = TextEditingController();
   final _keyCtrl = TextEditingController();
+  final _inputPriceCtrl = TextEditingController();
+  final _outputPriceCtrl = TextEditingController();
   bool _enabled = true;
   bool _journalReadable = true;
   bool _healthReadable = true;
@@ -48,6 +51,8 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
       _enabled = config.enabled;
       _baseUrlCtrl.text = config.baseUrl;
       _modelCtrl.text = config.model;
+      _inputPriceCtrl.text = config.inputPricePerMillion.toString();
+      _outputPriceCtrl.text = config.outputPricePerMillion.toString();
       _journalReadable = config.journalReadable;
       _healthReadable = config.healthReadable;
       _confirmWrites = config.confirmWrites;
@@ -62,6 +67,8 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
     _baseUrlCtrl.dispose();
     _modelCtrl.dispose();
     _keyCtrl.dispose();
+    _inputPriceCtrl.dispose();
+    _outputPriceCtrl.dispose();
     super.dispose();
   }
 
@@ -81,6 +88,12 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
       _snack('模型名不能为空');
       return;
     }
+    final inputPrice = double.tryParse(_inputPriceCtrl.text.trim());
+    final outputPrice = double.tryParse(_outputPriceCtrl.text.trim());
+    if (inputPrice == null || outputPrice == null || inputPrice < 0 || outputPrice < 0) {
+      _snack('输入/输出单价需为不小于 0 的数字');
+      return;
+    }
     setState(() => _busy = true);
     try {
       await s.aiConfigStore.saveConfig(AiConfig(
@@ -89,6 +102,8 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
         model: model,
         journalReadable: _journalReadable,
         healthReadable: _healthReadable,
+        inputPricePerMillion: inputPrice,
+        outputPricePerMillion: outputPrice,
         confirmWrites: _confirmWrites,
       ));
       if (_keyCtrl.text.trim().isNotEmpty) {
@@ -109,6 +124,13 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
       _snack('保存失败：$e');
     }
   }
+
+  double _estimatedUsageCost() => estimateAiCostYuan(
+        promptTokens: _usage.promptTokens,
+        completionTokens: _usage.completionTokens,
+        inputPricePerMillion: double.tryParse(_inputPriceCtrl.text.trim()) ?? 0,
+        outputPricePerMillion: double.tryParse(_outputPriceCtrl.text.trim()) ?? 0,
+      );
 
   Future<void> _clearHistory() async {
     await _s!.aiHistory.clear();
@@ -189,6 +211,28 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                               const SizedBox(height: 10),
                               TextField(controller: _modelCtrl, decoration: const InputDecoration(labelText: '模型', hintText: 'deepseek-chat')),
                               const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _inputPriceCtrl,
+                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                      decoration: const InputDecoration(labelText: '输入单价（元/百万 tokens）', hintText: '2.0'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _outputPriceCtrl,
+                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                      decoration: const InputDecoration(labelText: '输出单价（元/百万 tokens）', hintText: '3.0'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text('单价仅用于本地费用估算，可按实际服务商账单修改', style: TextStyle(fontSize: 11, color: t.colors.hint)),
+                              const SizedBox(height: 10),
                               TextField(
                                 controller: _keyCtrl,
                                 obscureText: true,
@@ -216,9 +260,11 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('用量统计（本机累计，仅计数不估算费用）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                              Text('用量统计（本机累计，费用为本地估算）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                               const SizedBox(height: 6),
                               Text('调用 ${_usage.requests} 次 · Prompt tokens ${_usage.promptTokens} · Completion tokens ${_usage.completionTokens} · 总计 ${_usage.totalTokens}', style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.hint)),
+                              const SizedBox(height: 4),
+                              Text('估算费用：${formatAiCostYuan(_estimatedUsageCost())}（按页面单价本地估算，实际以服务商账单为准）', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               Align(
                                 alignment: Alignment.centerRight,
                                 child: TextButton(onPressed: _clearUsage, child: const Text('清空用量统计', style: TextStyle(fontSize: 12))),

@@ -9,6 +9,10 @@ class AiConfig {
   final bool journalReadable;
   final bool healthReadable;
 
+  /// 费用估算单价（元 / 百万 tokens；仅本地估算，可按服务商账单修改）。
+  final double inputPricePerMillion;
+  final double outputPricePerMillion;
+
   /// RFC-014：AI 写操作二次确认开关（默认关，开启后 AI 的写操作先展示、用户点确认才执行）。
   final bool confirmWrites;
 
@@ -18,15 +22,19 @@ class AiConfig {
     this.model = 'deepseek-chat',
     this.journalReadable = true,
     this.healthReadable = true,
+    this.inputPricePerMillion = 2.0,
+    this.outputPricePerMillion = 3.0,
     this.confirmWrites = false,
   });
 
-  AiConfig copyWith({bool? enabled, String? baseUrl, String? model, bool? journalReadable, bool? healthReadable, bool? confirmWrites}) => AiConfig(
+  AiConfig copyWith({bool? enabled, String? baseUrl, String? model, bool? journalReadable, bool? healthReadable, double? inputPricePerMillion, double? outputPricePerMillion, bool? confirmWrites}) => AiConfig(
         enabled: enabled ?? this.enabled,
         baseUrl: baseUrl ?? this.baseUrl,
         model: model ?? this.model,
         journalReadable: journalReadable ?? this.journalReadable,
         healthReadable: healthReadable ?? this.healthReadable,
+        inputPricePerMillion: inputPricePerMillion ?? this.inputPricePerMillion,
+        outputPricePerMillion: outputPricePerMillion ?? this.outputPricePerMillion,
         confirmWrites: confirmWrites ?? this.confirmWrites,
       );
 
@@ -36,6 +44,8 @@ class AiConfig {
         'model': model,
         'journalReadable': journalReadable,
         'healthReadable': healthReadable,
+        'inputPricePerMillion': inputPricePerMillion,
+        'outputPricePerMillion': outputPricePerMillion,
         'confirmWrites': confirmWrites,
       };
 
@@ -49,8 +59,16 @@ class AiConfig {
             : 'deepseek-chat',
         journalReadable: j['journalReadable'] != false,
         healthReadable: j['healthReadable'] != false,
+        inputPricePerMillion: _price(j['inputPricePerMillion'], 2.0),
+        outputPricePerMillion: _price(j['outputPricePerMillion'], 3.0),
         confirmWrites: j['confirmWrites'] == true,
       );
+
+  static double _price(Object? raw, double fallback) {
+    final v = raw is num ? raw.toDouble() : double.tryParse(raw?.toString() ?? '');
+    if (v == null || v.isNaN || v.isInfinite || v < 0) return fallback;
+    return v;
+  }
 }
 
 abstract class KeyValueStore {
