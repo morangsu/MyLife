@@ -9,6 +9,7 @@ import '../../../core/money/money.dart';
 import '../../../core/tags/tag_service.dart';
 part 'ledger_repository_helpers.dart';
 part 'ledger_repository_budget.dart';
+part 'ledger_repository_queries.dart';
 
 /// 预算提醒事件（去抖新增时产生）。
 class BudgetAlertEvent {
@@ -77,26 +78,9 @@ class LedgerRepository {
 
   // ---------- 流水 ----------
 
-  Stream<List<Transaction>> watchMonth(String month) {
-    final q = db.select(db.transactions)
-      ..where((t) => t.deletedAt.isNull() & t.localDate.like('$month-%'))
-      ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)]);
-    return q.watch();
-  }
-
-  Stream<List<Transaction>> watchRecent({int limit = 200}) {
-    final q = db.select(db.transactions)
-      ..where((t) => t.deletedAt.isNull())
-      ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)])
-      ..limit(limit);
-    return q.watch();
-  }
-
-  Future<Transaction?> getById(int id) async {
-    return (db.select(db.transactions)..where((t) => t.id.equals(id))).getSingleOrNull();
-  }
-
-  /// 新建流水（用户/导入/OCR 路径；AI 白名单由 tools_registry 约束，见设计 §4.4）。
+  Stream<List<Transaction>> watchMonth(String month) => LedgerRepositoryQueries(this).watchMonthImpl(month);
+  Stream<List<Transaction>> watchRecent({int limit = 200}) => LedgerRepositoryQueries(this).watchRecentImpl(limit: limit);
+  Future<Transaction?> getById(int id) => LedgerRepositoryQueries(this).getByIdImpl(id);
   Future<int> createTransaction({
     required String kind,
     required int amountCents,
@@ -213,18 +197,8 @@ class LedgerRepository {
   }
 
   /// 软删除（进入回收站）。
-  Future<void> softDeleteTransaction(int id) async {
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    await (db.update(db.transactions)..where((t) => t.id.equals(id)))
-        .write(TransactionsCompanion(deletedAt: Value(nowMs), updatedAt: Value(nowMs)));
-  }
-
-  Future<void> restoreTransaction(int id) async {
-    await (db.update(db.transactions)..where((t) => t.id.equals(id)))
-        .write(const TransactionsCompanion(deletedAt: Value(null)));
-  }
-
-  /// 退款（RFC-006）：事务内重新聚合 + 校验 + 插入，原子防并发超额。
+  Future<void> softDeleteTransaction(int id) => LedgerRepositoryQueries(this).softDeleteTransactionImpl(id);
+  Future<void> restoreTransaction(int id) => LedgerRepositoryQueries(this).restoreTransactionImpl(id);
   Future<int> createRefund({
     required int originalId,
     required int amountCents,
