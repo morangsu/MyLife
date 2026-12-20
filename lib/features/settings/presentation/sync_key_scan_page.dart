@@ -1,6 +1,7 @@
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_strings.dart';
 import '../data/sync_key_codec.dart';
 
 /// 扫描另一台设备展示的同步密钥二维码（仅接受 mylife-sync-key:v1:… 内容）。
@@ -51,10 +52,10 @@ class _SyncKeyScanPageState extends State<SyncKeyScanPage> {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
-                    tooltip: '返回',
+                    tooltip: AppStrings.of(context).tr('返回'),
                   ),
-                  const Expanded(
-                    child: Text('扫描同步密钥二维码', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                  Expanded(
+                    child: Text(AppStrings.of(context).tr('扫描同步密钥二维码'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
                   ),
                 ],
               ),
@@ -74,7 +75,7 @@ class _SyncKeyScanPageState extends State<SyncKeyScanPage> {
                           children: [
                             const Icon(Icons.no_photography_outlined, size: 44, color: Colors.white70),
                             const SizedBox(height: 12),
-                            const Text('无法打开相机或相机权限被拒绝', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                            Text(AppStrings.of(context).tr('无法打开相机或相机权限被拒绝'), style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 8),
                             Text('请在系统设置中允许本应用使用相机；也可以返回后改用「复制密钥 / 粘贴导入」。\n（${error.errorCode.name}）', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.6)),
                           ],
@@ -97,12 +98,12 @@ class _SyncKeyScanPageState extends State<SyncKeyScanPage> {
                 ],
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 14, 24, 20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, 20),
               child: Text(
-                '对准另一台设备上「云同步 → 显示二维码」页面\n只接受本应用的同步密钥二维码，不会打开外部链接',
+                AppStrings.of(context).tr('对准另一台设备上「云同步 → 显示二维码」页面只接受本应用的同步密钥二维码，不会打开外部链接'),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.6),
+                style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.6),
               ),
             ),
           ],
