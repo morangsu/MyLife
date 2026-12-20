@@ -5,10 +5,10 @@ extension AiToolExecutorLedger on AiToolExecutor {
   Future<AiToolResult> createTransactionImpl(AiToolSpec spec, Map<String, dynamic> a, List<String> stripped) async {
     final kind = a['kind']?.toString();
     if (kind != 'expense' && kind != 'income') {
-      throw const AiToolViolation('createTransaction 仅支持 kind=expense/income（禁止 transfer）');
+      throw AiToolViolation(AppStrings.trData('createTransaction 仅支持 kind=expense/income（禁止 transfer）'));
     }
     final amount = _requireInt(a, 'amount_cents');
-    if (amount <= 0 || amount > Money.maxCents) throw const AiToolViolation('金额非法');
+    if (amount <= 0 || amount > Money.maxCents) throw AiToolViolation(AppStrings.trData('金额非法'));
     var dateArg = a['local_date']?.toString().trim();
     if (dateArg != null && dateArg.isEmpty) dateArg = null;
     final occurred = _parseOccurred(a['occurred_at']);
@@ -16,17 +16,17 @@ extension AiToolExecutorLedger on AiToolExecutor {
     if (occurred != null) {
       when = occurred;
       if (dateArg != null && localDate(when) != dateArg) {
-        throw const AiToolViolation('occurred_at 与 local_date 不一致');
+        throw AiToolViolation(AppStrings.trData('occurred_at 与 local_date 不一致'));
       }
     } else if (dateArg != null) {
       try {
         final d = parseLocalDate(dateArg);
         when = DateTime(d.year, d.month, d.day, 12);
       } catch (_) {
-        throw const AiToolViolation('local_date 格式应为 YYYY-MM-DD');
+        throw AiToolViolation(AppStrings.trData('local_date 格式应为 YYYY-MM-DD'));
       }
     } else {
-      throw const AiToolViolation('缺少 occurred_at / local_date');
+      throw AiToolViolation(AppStrings.trData('缺少 occurred_at / local_date'));
     }
     final categoryId = _optionalInt(a, 'category_id');
     final tagList = _readTags(a['tags_json']);
@@ -46,7 +46,7 @@ extension AiToolExecutorLedger on AiToolExecutor {
     return db.transaction(() async {
       if (categoryId != null) {
         final cat = await (db.select(db.categories)..where((c) => c.id.equals(categoryId))).getSingleOrNull();
-        if (cat == null || cat.archivedAt != null) throw const AiToolViolation('分类不存在或已归档');
+        if (cat == null || cat.archivedAt != null) throw AiToolViolation(AppStrings.trData('分类不存在或已归档'));
       }
       final id = await db.into(db.transactions).insert(TransactionsCompanion.insert(
             kind: kind!,
@@ -87,15 +87,15 @@ extension AiToolExecutorLedger on AiToolExecutor {
   // ---------- updateTransactionAmount ----------
 
   Future<AiToolResult> updateTransactionAmountImpl(AiToolSpec spec, Map<String, dynamic> a, List<String> stripped, int? targetId) async {
-    if (targetId == null) throw const AiToolViolation('缺少 target_id');
+    if (targetId == null) throw AiToolViolation(AppStrings.trData('缺少 target_id'));
     final amount = _requireInt(a, 'amount_cents');
-    if (amount <= 0 || amount > Money.maxCents) throw const AiToolViolation('金额非法');
+    if (amount <= 0 || amount > Money.maxCents) throw AiToolViolation(AppStrings.trData('金额非法'));
     final nowMs = clock.now().millisecondsSinceEpoch;
     return db.transaction(() async {
       final txn = await ledger.getById(targetId);
-      if (txn == null || txn.deletedAt != null) throw const AiToolViolation('流水不存在');
+      if (txn == null || txn.deletedAt != null) throw AiToolViolation(AppStrings.trData('流水不存在'));
       if (txn.subtype == 'repayable') {
-        throw const AiToolViolation('回本项金额不可由 AI 修改（RFC-007）');
+        throw AiToolViolation(AppStrings.trData('回本项金额不可由 AI 修改（RFC-007）'));
       }
       await (db.update(db.transactions)..where((t) => t.id.equals(targetId)))
           .write(TransactionsCompanion(amountCents: Value(amount), updatedAt: Value(nowMs)));
@@ -127,10 +127,10 @@ extension AiToolExecutorLedger on AiToolExecutor {
 
   Future<AiToolResult> upsertBudgetImpl(AiToolSpec spec, Map<String, dynamic> a, List<String> stripped) async {
     final month = a['month']?.toString() ?? monthKey(clock.now());
-    if (!RegExp(r'^\d{4}-\d{2}$').hasMatch(month)) throw const AiToolViolation('month 格式应为 YYYY-MM');
+    if (!RegExp(r'^\d{4}-\d{2}$').hasMatch(month)) throw AiToolViolation(AppStrings.trData('month 格式应为 YYYY-MM'));
     final categoryId = _optionalInt(a, 'category_id') ?? 0;
     final limit = _requireInt(a, 'limit_cents');
-    if (limit <= 0) throw const AiToolViolation('预算上限必须大于 0');
+    if (limit <= 0) throw AiToolViolation(AppStrings.trData('预算上限必须大于 0'));
     return db.transaction(() async {
       final existing = await (db.select(db.budgets)
             ..where((b) => b.month.equals(month) & b.categoryId.equals(categoryId)))

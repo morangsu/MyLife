@@ -14,7 +14,7 @@ extension HealthRepositoryWrites on HealthRepository {
     double? servingGrams,
   }) async {
     final n = name.trim();
-    if (n.isEmpty) throw ArgumentError('食物名称不能为空');
+    if (n.isEmpty) throw ArgumentError(AppStrings.trData('食物名称不能为空'));
     _nonNegative(kcalPer100g, '热量');
     _nonNegative(proteinPer100g, '蛋白质');
     _nonNegative(carbsPer100g, '碳水');
@@ -38,7 +38,7 @@ extension HealthRepositoryWrites on HealthRepository {
           ));
     }
     final existing = await (db.select(db.foods)..where((f) => f.id.equals(id))).getSingleOrNull();
-    if (existing == null) throw StateError('食物不存在');
+    if (existing == null) throw StateError(AppStrings.trData('食物不存在'));
     await (db.update(db.foods)..where((f) => f.id.equals(id))).write(FoodsCompanion(
       name: Value(n),
       brand: Value(b),
@@ -68,8 +68,8 @@ extension HealthRepositoryWrites on HealthRepository {
   }) async {
     final date = _checkDate(localDate);
     final name = activityName.trim();
-    if (name.isEmpty) throw ArgumentError('运动名称不能为空');
-    if (durationMin <= 0) throw ArgumentError('运动时长需大于 0 分钟');
+    if (name.isEmpty) throw ArgumentError(AppStrings.trData('运动名称不能为空'));
+    if (durationMin <= 0) throw ArgumentError(AppStrings.trData('运动时长需大于 0 分钟'));
     _nonNegative(met, 'MET');
     _nonNegative(caloriesBurned, '消耗热量');
     _nonNegative(distanceKm, '距离');
@@ -112,8 +112,8 @@ extension HealthRepositoryWrites on HealthRepository {
   }) async {
     final date = _checkDate(localDate);
     final name = activityName.trim();
-    if (name.isEmpty) throw ArgumentError('运动名称不能为空');
-    if (durationMin <= 0) throw ArgumentError('运动时长需大于 0 分钟');
+    if (name.isEmpty) throw ArgumentError(AppStrings.trData('运动名称不能为空'));
+    if (durationMin <= 0) throw ArgumentError(AppStrings.trData('运动时长需大于 0 分钟'));
     _nonNegative(met, 'MET');
     _nonNegative(caloriesBurned, '消耗热量');
     _nonNegative(distanceKm, '距离');

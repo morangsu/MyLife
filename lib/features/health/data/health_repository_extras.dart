@@ -73,32 +73,32 @@ String _checkDate(String raw) {
   final d = raw.trim();
   final parts = d.split('-');
   if (parts.length != 3 || parts[0].length != 4 || parts[1].length != 2 || parts[2].length != 2) {
-    throw ArgumentError('日期格式需为 YYYY-MM-DD');
+    throw ArgumentError(AppStrings.trData('日期格式需为 YYYY-MM-DD'));
   }
   final y = int.tryParse(parts[0]), m = int.tryParse(parts[1]), day = int.tryParse(parts[2]);
-  if (y == null || m == null || day == null) throw ArgumentError('日期格式需为 YYYY-MM-DD');
+  if (y == null || m == null || day == null) throw ArgumentError(AppStrings.trData('日期格式需为 YYYY-MM-DD'));
   final dt = DateTime(y, m, day);
-  if (localDate(dt) != d) throw ArgumentError('日期格式需为 YYYY-MM-DD');
+  if (localDate(dt) != d) throw ArgumentError(AppStrings.trData('日期格式需为 YYYY-MM-DD'));
   return d;
 }
 
 String _checkMeal(String raw) {
-  if (!mealTypes.contains(raw)) throw ArgumentError('餐次不合法');
+  if (!mealTypes.contains(raw)) throw ArgumentError(AppStrings.trData('餐次不合法'));
   return raw;
 }
 
 String _checkSource(String raw) {
   const allowed = {'manual', 'ocr', 'ai', 'import'};
-  if (!allowed.contains(raw)) throw ArgumentError('来源不合法');
+  if (!allowed.contains(raw)) throw ArgumentError(AppStrings.trData('来源不合法'));
   return raw;
 }
 
 void _nonNegative(double? v, String label) {
-  if (v != null && (v.isNaN || v.isInfinite || v < 0)) throw ArgumentError('$label 不能为负数');
+  if (v != null && (v.isNaN || v.isInfinite || v < 0)) throw ArgumentError('${AppStrings.trData(label)}${AppStrings.trData(' 不能为负数')}');
 }
 
 void _positive(double? v, String label) {
-  if (v != null && (v.isNaN || v.isInfinite || v <= 0)) throw ArgumentError('$label 必须大于 0');
+  if (v != null && (v.isNaN || v.isInfinite || v <= 0)) throw ArgumentError('${AppStrings.trData(label)}${AppStrings.trData(' 必须大于 0')}');
 }
 
 String? _nonEmpty(String? raw) {

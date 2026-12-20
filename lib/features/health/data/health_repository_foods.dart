@@ -20,9 +20,9 @@ extension HealthRepositoryFoods on HealthRepository {
   }
 
   Future<void> saveTargetsImpl(HealthTargets t) async {
-    if (t.weightKg < 20 || t.weightKg > 400) throw ArgumentError('体重需在 20–400 kg 之间');
-    if (t.targetKcal < 800 || t.targetKcal > 10000) throw ArgumentError('每日热量目标需在 800–10000 千卡之间');
-    if (t.heightCm != null && (t.heightCm! < 100 || t.heightCm! > 250)) throw ArgumentError('身高需在 100–250 cm 之间');
+    if (t.weightKg < 20 || t.weightKg > 400) throw ArgumentError(AppStrings.trData('体重需在 20–400 kg 之间'));
+    if (t.targetKcal < 800 || t.targetKcal > 10000) throw ArgumentError(AppStrings.trData('每日热量目标需在 800–10000 千卡之间'));
+    if (t.heightCm != null && (t.heightCm! < 100 || t.heightCm! > 250)) throw ArgumentError(AppStrings.trData('身高需在 100–250 cm 之间'));
     _nonNegative(t.targetProteinG, '蛋白质目标');
     _nonNegative(t.targetCarbsG, '碳水目标');
     _nonNegative(t.targetFatG, '脂肪目标');

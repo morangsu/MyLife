@@ -7,6 +7,7 @@ import '../../../core/database/database.dart';
 import '../../journal/data/journal_repository.dart';
 import '../../ledger/data/ledger_repository.dart';
 import '../../todo/data/todo_repository.dart';
+import '../../../core/app_strings.dart';
 
 part 'ai_audit_service_rollback.dart';
 
@@ -60,16 +61,16 @@ class AiAuditService {
   /// [fields] 非空：仅应用这些字段中仍可恢复的部分（部分回滚）。
   Future<RollbackOutcome> rollback(int auditId, {List<String>? fields}) async {
     final row = await (db.select(db.aiAuditLogs)..where((a) => a.id.equals(auditId))).getSingleOrNull();
-    if (row == null) return const RollbackOutcome(status: 'not_found', message: '审计记录不存在');
+    if (row == null) return RollbackOutcome(status: 'not_found', message: AppStrings.trData('审计记录不存在'));
     if (row.actor != 'ai') {
-      return const RollbackOutcome(status: 'forbidden', message: '只能回滚 AI 写入的审计记录');
+      return RollbackOutcome(status: 'forbidden', message: AppStrings.trData('只能回滚 AI 写入的审计记录'));
     }
     final nowMs = clock.now().millisecondsSinceEpoch;
     try {
       if (row.action == 'create') return await _rollbackCreate(row, nowMs);
       return await _rollbackUpdate(row, fields, nowMs);
     } catch (e) {
-      return RollbackOutcome(status: 'conflict', message: '回滚失败：$e');
+      return RollbackOutcome(status: 'conflict', message: '${AppStrings.trData('回滚失败：')}$e');
     }
   }
 

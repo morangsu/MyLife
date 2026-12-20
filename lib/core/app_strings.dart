@@ -1071,9 +1071,116 @@ const Map<String, String> _enByZh = {
   '账单日 / 还款日需为 1–31 的整数': 'Billing day / due day must be integers from 1 to 31',
   ' 请输入数字': ' must be a number',
   ' 不能为负数': ' cannot be negative',
+  '响应缺少 content': 'Response is missing content',
+  '鉴权失败：API Key 无效或无权限': 'Authentication failed: API Key is invalid or unauthorized',
+  '请求过于频繁或额度不足，请稍后重试': 'Too many requests or quota exceeded; please try again later',
+  '请求超时，请检查网络后重试': 'Request timed out; check your network and try again',
+  'AI 输出不是合法 JSON': 'AI output is not valid JSON',
+  'AI 服务暂时不可用（HTTP ': 'AI service temporarily unavailable (HTTP ',
+  '请求失败（HTTP ': 'Request failed (HTTP ',
+  '）': ')',
+  '网络连接失败：': 'Network connection failed: ',
+  '网络或解析失败：': 'Network or parsing failed: ',
+  'AI 已关闭，可在“AI 设置”中开启。你仍可以继续使用本地记账、待办、日记等功能。': 'AI is disabled. You can enable it in AI Settings. You can still use local ledger, to-do, journal and other features.',
+  '尚未配置 API Key，请到“AI 设置”填写（仅保存在本机安全存储）。': 'No API Key configured yet. Please enter it in AI Settings (stored only in secure local storage).',
+  '。可稍后重试，或继续使用本地功能。': '. You can try again later or continue using local features.',
+  'AI 工具拒绝：': 'AI tool rejected: ',
+  '未注册的工具：': 'Unregistered tool: ',
+  ' 为只读工具，由独立检索层处理': ' is a read-only tool handled by the independent retrieval layer',
+  '未实现的工具：': 'Unimplemented tool: ',
+  'meal_type 必须为 breakfast/lunch/dinner/snack': 'meal_type must be breakfast/lunch/dinner/snack',
+  'food_name 不能为空': 'food_name cannot be empty',
+  'amount_grams 必须大于 0': 'amount_grams must be greater than 0',
+  'activity_name 不能为空': 'activity_name cannot be empty',
+  'duration_min 需在 1–1440 分钟之间': 'duration_min must be between 1 and 1440 minutes',
+  'met 必须大于 0': 'met must be greater than 0',
+  'met 过高': 'met is too high',
+  'createTransaction 仅支持 kind=expense/income（禁止 transfer）': 'createTransaction only supports kind=expense/income (transfer is not allowed)',
+  '金额非法': 'Invalid amount',
+  'occurred_at 与 local_date 不一致': 'occurred_at and local_date do not match',
+  'local_date 格式应为 YYYY-MM-DD': 'local_date must be in YYYY-MM-DD format',
+  '缺少 occurred_at / local_date': 'Missing occurred_at / local_date',
+  '分类不存在或已归档': 'Category does not exist or is archived',
+  '缺少 target_id': 'Missing target_id',
+  '流水不存在': 'Transaction does not exist',
+  '回本项金额不可由 AI 修改（RFC-007）': 'Payback item amount cannot be modified by AI (RFC-007)',
+  'month 格式应为 YYYY-MM': 'month must be in YYYY-MM format',
+  '预算上限必须大于 0': 'Budget limit must be greater than 0',
+  '缺少参数 ': 'Missing parameter ',
+  'occurred_at 必须为毫秒时间戳整数或 ISO 日期时间': 'occurred_at must be a millisecond timestamp integer or ISO datetime',
+  ' 必须为整数': ' must be an integer',
+  'local_date 必须为 YYYY-MM-DD': 'local_date must be YYYY-MM-DD',
+  'local_date 非法': 'Invalid local_date',
+  ' 必须为数字': ' must be a number',
+  '日记内容不能为空': 'Journal content cannot be empty',
+  '待办不存在': 'To-do does not exist',
+  '工具未注册（已拒绝）：': 'Tool not registered (rejected): ',
+  '暂无分类建议': 'No category suggestion yet',
+  '分类建议：': 'Category suggestion: ',
+  '只读工具由本地检索层处理：': 'Read-only tool handled by local retrieval layer: ',
+  '已执行 ': 'Executed ',
+  '；分类建议：': '; category suggestion: ',
+  '（仅建议，未自动写入）': ' (suggestion only, not written automatically)',
+  '（仅建议，未自动写入，确认执行后可在账目里修改）': ' (suggestion only, not written automatically; you can edit it in Ledger after confirming)',
+  '执行失败：': 'Execution failed: ',
+  'AI 请求过于频繁，请稍后再试': 'AI requests are too frequent; please try again later',
+  '（每分钟最多 ': ' (max ',
+  ' 次）': ' per minute)',
+  '分类名称匹配': 'Category name match',
+  '历史相似备注': 'Similar historical note',
+  '常用分类': 'Frequently used category',
+  '审计记录不存在': 'Audit record does not exist',
+  '只能回滚 AI 写入的审计记录': 'Only audit records written by AI can be rolled back',
+  '回滚失败：': 'Rollback failed: ',
+  '已撤销 AI 创建的流水（进入回收站）': 'Reverted the transaction created by AI (moved to recycle bin)',
+  '已撤销 AI 创建的日记（进入回收站）': 'Reverted the journal created by AI (moved to recycle bin)',
+  '已撤销 AI 创建的待办（进入回收站）': 'Reverted the to-do created by AI (moved to recycle bin)',
+  '已撤销 AI 创建的预算': 'Reverted the budget created by AI',
+  '已撤销 AI 创建的饮食记录（进入回收站）': 'Reverted the diet record created by AI (moved to recycle bin)',
+  '已撤销 AI 创建的运动记录（进入回收站）': 'Reverted the exercise record created by AI (moved to recycle bin)',
+  '该实体类型暂不支持回滚：': 'Rollback is not supported for this entity type: ',
+  '流水不存在或已删除': 'Transaction does not exist or has been deleted',
+  '审计记录缺少金额快照': 'Audit record is missing the amount snapshot',
+  '该内容在 AI 写入后已被修改，可选部分回滚或放弃': 'This content was modified after AI wrote it; you can partially roll back or cancel',
+  '已回滚 AI 修改的金额': 'Reverted the amount modified by AI',
+  '所选字段已被后续修改，无法回滚': 'The selected field was modified later and cannot be rolled back',
+  '已部分回滚：amount_cents': 'Partially rolled back: amount_cents',
+  '待办不存在或已删除': 'To-do does not exist or has been deleted',
+  '没有可回滚的字段（均已被后续修改）': 'No fields can be rolled back (all were modified later)',
+  '已回滚字段：': 'Rolled back fields: ',
+  '日记不存在或已删除': 'Journal does not exist or has been deleted',
+  '预算不存在或已删除': 'Budget does not exist or has been deleted',
+  '审计记录缺少预算快照': 'Audit record is missing the budget snapshot',
+  '没有可回滚的字段（上限已被后续修改）': 'No fields can be rolled back (the limit was modified later)',
+  '该预算在 AI 写入后已被修改，可选部分回滚或放弃': 'This budget was modified after AI wrote it; you can partially roll back or cancel',
+  '所选字段不可回滚': 'The selected field cannot be rolled back',
+  '已回滚 AI 修改的预算上限': 'Reverted the budget limit modified by AI',
+  '发卡行不能为空': 'Issuer cannot be empty',
+  '账单日/还款日需在 1–31 之间': 'Billing day / due day must be between 1 and 31',
+  '账单日需在 1–31 之间': 'Billing day must be between 1 and 31',
+  '还款日需在 1–31 之间': 'Due day must be between 1 and 31',
+  '卡片不存在': 'Card does not exist',
+  '应还额必须大于 0': 'Statement amount must be greater than 0',
+  '最低还款必须大于 0': 'Minimum payment must be greater than 0',
+  '还款金额必须大于 0': 'Repayment amount must be greater than 0',
+  '热量': 'Calories',
+  '蛋白质目标': 'Protein target',
+  '碳水目标': 'Carbs target',
+  '脂肪目标': 'Fat target',
+  '参考份量': 'Reference serving',
+  ' 必须大于 0': ' must be greater than 0',
+  '日期格式需为 YYYY-MM-DD': 'Date must be in YYYY-MM-DD format',
+  '餐次不合法': 'Invalid meal type',
+  '来源不合法': 'Invalid source',
+  '体重需在 20–400 kg 之间': 'Weight must be between 20 and 400 kg',
+  '每日热量目标需在 800–10000 千卡之间': 'Daily calorie target must be between 800 and 10000 kcal',
+  '身高需在 100–250 cm 之间': 'Height must be between 100 and 250 cm',
+  '食物不存在': 'Food does not exist',
+  '运动时长需大于 0 分钟': 'Exercise duration must be greater than 0 minutes',
 };
 
-/// 轻量本地化：应用外壳、设置页、健康与信用卡页核心文案；其它页面仍使用中文，后续逐步迁移。
+/// 轻量本地化：应用外壳、设置页、功能页核心文案，以及数据层用户可见异常/提示；
+/// 领域词库、解析规则与 AI 系统提示/工具 schema 保持中文。
 class AppStrings {
   final Locale locale;
   final Map<String, String> _values;
@@ -1082,6 +1189,7 @@ class AppStrings {
   static const AppStrings zh = AppStrings._(Locale('zh', 'CN'), _zh);
   static const AppStrings en = AppStrings._(Locale('en'), _en);
   static const LocalizationsDelegate<AppStrings> delegate = _AppStringsDelegate();
+  static String _dataLanguageCode = 'zh';
 
   static AppStrings of(BuildContext context) {
     return Localizations.of<AppStrings>(context, AppStrings) ?? zh;
@@ -1094,6 +1202,12 @@ class AppStrings {
     if (locale.languageCode != 'en') return zh;
     return _enByZh[zh] ?? zh;
   }
+
+  /// 数据层/服务层无 BuildContext 时使用；由本地化 delegate 同步当前语言。
+  static String trData(String zh) {
+    if (_dataLanguageCode != 'en') return zh;
+    return _enByZh[zh] ?? zh;
+  }
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {
@@ -1104,7 +1218,9 @@ class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {
 
   @override
   Future<AppStrings> load(Locale locale) {
-    return SynchronousFuture<AppStrings>(locale.languageCode == 'en' ? AppStrings.en : AppStrings.zh);
+    final code = locale.languageCode == 'en' ? 'en' : 'zh';
+    AppStrings._dataLanguageCode = code;
+    return SynchronousFuture<AppStrings>(code == 'en' ? AppStrings.en : AppStrings.zh);
   }
 
   @override

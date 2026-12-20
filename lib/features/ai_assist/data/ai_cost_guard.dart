@@ -1,4 +1,5 @@
 import '../domain/ai_chat_models.dart';
+import '../../../core/app_strings.dart';
 
 class _CacheEntry {
   final AiModelResponse response;
@@ -44,7 +45,7 @@ class AiCostGuard {
     final now = _now();
     _requestTimes.removeWhere((_, t) => now.difference(t) > const Duration(minutes: 1));
     if (_requestTimes.length >= maxRequestsPerMinute) {
-      return 'AI 请求过于频繁，请稍后再试（每分钟最多 $maxRequestsPerMinute 次）';
+      return '${AppStrings.trData('AI 请求过于频繁，请稍后再试')}${AppStrings.trData('（每分钟最多 ')} $maxRequestsPerMinute ${AppStrings.trData(' 次）')}';
     }
     _requestTimes[_seq++] = now;
     return null;

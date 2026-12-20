@@ -13,6 +13,7 @@ import '../../journal/data/journal_repository.dart';
 import '../../ledger/data/ledger_repository.dart';
 import '../../todo/data/todo_repository.dart';
 import 'tools_registry.dart';
+import '../../../core/app_strings.dart';
 part 'ai_tool_executor_health.dart';
 part 'ai_tool_executor_parsing.dart';
 part 'ai_tool_executor_ledger.dart';
@@ -23,7 +24,7 @@ class AiToolViolation implements Exception {
   final String message;
   const AiToolViolation(this.message);
   @override
-  String toString() => 'AI 工具拒绝：$message';
+  String toString() => '${AppStrings.trData('AI 工具拒绝：')}$message';
 }
 
 class AiToolResult {
@@ -77,8 +78,8 @@ class AiToolExecutor {
 
   Future<AiToolResult> execute(String toolName, Map<String, dynamic> rawArgs, {int? targetId}) async {
     final spec = aiToolByName(toolName);
-    if (spec == null) throw AiToolViolation('未注册的工具：$toolName');
-    if (spec.readOnly) throw AiToolViolation('$toolName 为只读工具，由独立检索层处理');
+    if (spec == null) throw AiToolViolation('${AppStrings.trData('未注册的工具：')}$toolName');
+    if (spec.readOnly) throw AiToolViolation('$toolName${AppStrings.trData(' 为只读工具，由独立检索层处理')}');
     final args = <String, dynamic>{};
     final stripped = <String>[];
     rawArgs.forEach((k, v) {
@@ -107,7 +108,7 @@ class AiToolExecutor {
       case 'createExerciseEntry':
         result = await _createExerciseEntry(spec, args, stripped);
       default:
-        throw AiToolViolation('未实现的工具：$toolName');
+        throw AiToolViolation('${AppStrings.trData('未实现的工具：')}$toolName');
     }
     for (final hook in spec.postCommitHooks) {
       onPostCommit?.call(toolName, hook, result.entityType, result.entityId);

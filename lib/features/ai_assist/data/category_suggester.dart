@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/database.dart';
+import '../../../core/app_strings.dart';
 
 class CategorySuggestion {
   final int categoryId;
@@ -60,7 +61,7 @@ class CategorySuggester {
     for (final c in cats) {
       final n = c.name.trim();
       if (n.isNotEmpty && trimmed.contains(n)) {
-        return CategorySuggestion(categoryId: c.id, name: c.name, score: 1.0, reason: '分类名称匹配');
+        return CategorySuggestion(categoryId: c.id, name: c.name, score: 1.0, reason: AppStrings.trData('分类名称匹配'));
       }
     }
     final tokens = _tokens(trimmed);
@@ -90,7 +91,7 @@ class CategorySuggester {
       if (c != null) {
         final raw = catScores[bestId]!;
         final score = (raw / (raw + 1)).clamp(0.3, 0.95).toDouble();
-        return CategorySuggestion(categoryId: bestId, name: c.name, score: score, reason: '历史相似备注');
+        return CategorySuggestion(categoryId: bestId, name: c.name, score: score, reason: AppStrings.trData('历史相似备注'));
       }
     }
     if (catCount.isNotEmpty) {
@@ -99,7 +100,7 @@ class CategorySuggester {
       if (c != null) {
         final total = catCount.values.fold<int>(0, (a, b) => a + b);
         final score = (catCount[bestId]! / total).clamp(0.1, 0.9).toDouble();
-        return CategorySuggestion(categoryId: bestId, name: c.name, score: score, reason: '常用分类');
+        return CategorySuggestion(categoryId: bestId, name: c.name, score: score, reason: AppStrings.trData('常用分类'));
       }
     }
     return null;

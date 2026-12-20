@@ -4,7 +4,7 @@ part of 'ai_client.dart';
 extension AiClientOpenAiStreaming on OpenAiCompatibleClient {
   Stream<AiStreamDelta> streamImpl({required List<AiChatMessage> messages, AiCancelToken? cancelToken}) async* {
     if (!isTlsOrLoopbackUrl(baseUrl)) {
-      throw const AiClientException('Base URL 必须使用 HTTPS（仅 localhost / 127.0.0.1 允许 HTTP）', retryable: false);
+      throw AiClientException(AppStrings.trData('Base URL 必须使用 HTTPS（仅 localhost / 127.0.0.1 允许 HTTP）'), retryable: false);
     }
     if (cancelToken?.isCancelled == true) throw const AiCancelledException();
     final client = httpClient ?? http.Client();
@@ -32,16 +32,16 @@ extension AiClientOpenAiStreaming on OpenAiCompatibleClient {
         });
       final resp = await client.send(req).timeout(timeout);
       if (resp.statusCode == 401 || resp.statusCode == 403) {
-        throw const AiClientException('鉴权失败：API Key 无效或无权限', retryable: false);
+        throw AiClientException(AppStrings.trData('鉴权失败：API Key 无效或无权限'), retryable: false);
       }
       if (resp.statusCode == 429) {
-        throw const AiClientException('请求过于频繁或额度不足，请稍后重试', retryable: false);
+        throw AiClientException(AppStrings.trData('请求过于频繁或额度不足，请稍后重试'), retryable: false);
       }
       if (resp.statusCode >= 500) {
-        throw AiClientException('AI 服务暂时不可用（HTTP ' + resp.statusCode.toString() + '）', retryable: false);
+        throw AiClientException(AppStrings.trData('AI 服务暂时不可用（HTTP ') + resp.statusCode.toString() + AppStrings.trData('）'), retryable: false);
       }
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
-        throw AiClientException('请求失败（HTTP ' + resp.statusCode.toString() + '）', retryable: false);
+        throw AiClientException(AppStrings.trData('请求失败（HTTP ') + resp.statusCode.toString() + AppStrings.trData('）'), retryable: false);
       }
       final contentType = resp.headers['content-type'] ?? '';
       if (!contentType.contains('text/event-stream')) {
@@ -93,13 +93,13 @@ extension AiClientOpenAiStreaming on OpenAiCompatibleClient {
     } on AiClientException {
       rethrow;
     } on TimeoutException {
-      throw const AiClientException('请求超时，请检查网络后重试', retryable: false);
+      throw AiClientException(AppStrings.trData('请求超时，请检查网络后重试'), retryable: false);
     } on http.ClientException catch (e) {
       if (cancelToken?.isCancelled == true) throw const AiCancelledException();
-      throw AiClientException('网络连接失败：' + e.message, retryable: false);
+      throw AiClientException(AppStrings.trData('网络连接失败：') + e.message, retryable: false);
     } catch (e) {
       if (cancelToken?.isCancelled == true) throw const AiCancelledException();
-      throw AiClientException('网络或解析失败：' + e.toString(), retryable: false);
+      throw AiClientException(AppStrings.trData('网络或解析失败：') + e.toString(), retryable: false);
     } finally {
       if (cancelToken != null) cancelToken.onCancel = null;
       if (httpClient == null) client.close();
@@ -119,7 +119,7 @@ AiModelResponse _parseModelContentImpl(String content, {AiUsage? usage}) {
     if (decoded is! Map) throw const FormatException();
     map = decoded.cast<String, dynamic>();
   } catch (_) {
-    throw const AiClientException('AI 输出不是合法 JSON');
+    throw AiClientException(AppStrings.trData('AI 输出不是合法 JSON'));
   }
   final reply = map['reply'];
   final actions = <AiToolCall>[];

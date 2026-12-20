@@ -4,10 +4,10 @@ part of 'ai_tool_executor.dart';
 extension AiToolExecutorTimeline on AiToolExecutor {
   Future<AiToolResult> createJournalImpl(AiToolSpec spec, Map<String, dynamic> a, List<String> stripped) async {
     final content = a['content']?.toString();
-    if (content == null || content.trim().isEmpty) throw const AiToolViolation('日记内容不能为空');
+    if (content == null || content.trim().isEmpty) throw AiToolViolation(AppStrings.trData('日记内容不能为空'));
     final date = a['local_date']?.toString();
     if (date == null || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date)) {
-      throw const AiToolViolation('local_date 格式应为 YYYY-MM-DD');
+      throw AiToolViolation(AppStrings.trData('local_date 格式应为 YYYY-MM-DD'));
     }
     final tagList = _readTags(a['tags_json']);
     final nowMs = clock.now().millisecondsSinceEpoch;
@@ -67,7 +67,7 @@ extension AiToolExecutorTimeline on AiToolExecutor {
 
   Future<AiToolResult> createTodoImpl(AiToolSpec spec, Map<String, dynamic> a, List<String> stripped) async {
     final title = a['title']?.toString().trim() ?? '';
-    if (title.isEmpty) throw const AiToolViolation('标题不能为空');
+    if (title.isEmpty) throw AiToolViolation(AppStrings.trData('标题不能为空'));
     final dueAt = _optionalInt(a, 'due_at');
     final tagList = _readTags(a['tags_json']);
     final note = a['note']?.toString();
@@ -106,13 +106,13 @@ extension AiToolExecutorTimeline on AiToolExecutor {
   // ---------- updateTodo ----------
 
   Future<AiToolResult> updateTodoImpl(AiToolSpec spec, Map<String, dynamic> a, List<String> stripped, int? targetId) async {
-    if (targetId == null) throw const AiToolViolation('缺少 target_id');
+    if (targetId == null) throw AiToolViolation(AppStrings.trData('缺少 target_id'));
     final nowMs = clock.now().millisecondsSinceEpoch;
     return db.transaction(() async {
       final row = await (db.select(db.todos)..where((t) => t.id.equals(targetId))).getSingleOrNull();
-      if (row == null || row.deletedAt != null) throw const AiToolViolation('待办不存在');
+      if (row == null || row.deletedAt != null) throw AiToolViolation(AppStrings.trData('待办不存在'));
       final title = a.containsKey('title') ? (a['title']?.toString().trim() ?? '') : row.title;
-      if (title.isEmpty) throw const AiToolViolation('标题不能为空');
+      if (title.isEmpty) throw AiToolViolation(AppStrings.trData('标题不能为空'));
       final hasDue = a.containsKey('due_at');
       final newDue = hasDue ? _optionalInt(a, 'due_at') : row.dueAt;
       final dueChanged = hasDue && newDue != row.dueAt;

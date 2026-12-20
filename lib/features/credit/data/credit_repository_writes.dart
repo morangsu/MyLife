@@ -12,9 +12,9 @@ extension CreditRepositoryWrites on CreditRepository {
     int remindDays = 3,
     bool remindEnabled = true,
   }) async {
-    if (bankName.trim().isEmpty) throw ArgumentError('发卡行不能为空');
+    if (bankName.trim().isEmpty) throw ArgumentError(AppStrings.trData('发卡行不能为空'));
     if (billingDay < 1 || billingDay > 31 || dueDay < 1 || dueDay > 31) {
-      throw ArgumentError('账单日/还款日需在 1–31 之间');
+      throw ArgumentError(AppStrings.trData('账单日/还款日需在 1–31 之间'));
     }
     if (creditLimitCents != null) Money.cents(creditLimitCents);
     final nowMs = clock.now().millisecondsSinceEpoch;
@@ -45,10 +45,10 @@ extension CreditRepositoryWrites on CreditRepository {
     bool? remindEnabled,
   }) async {
     if (billingDay != null && (billingDay < 1 || billingDay > 31)) {
-      throw ArgumentError('账单日需在 1–31 之间');
+      throw ArgumentError(AppStrings.trData('账单日需在 1–31 之间'));
     }
     if (dueDay != null && (dueDay < 1 || dueDay > 31)) {
-      throw ArgumentError('还款日需在 1–31 之间');
+      throw ArgumentError(AppStrings.trData('还款日需在 1–31 之间'));
     }
     await (db.update(db.creditCards)..where((c) => c.id.equals(id))).write(CreditCardsCompanion(
       bankName: bankName != null ? Value(bankName.trim()) : const Value.absent(),
@@ -97,7 +97,7 @@ extension CreditRepositoryWrites on CreditRepository {
 
   Future<CreditCardBill?> ensureBillForMonthImpl(int cardId, String month) async {
     final card = await getCard(cardId);
-    if (card == null || card.deletedAt != null) throw StateError('卡片不存在');
+    if (card == null || card.deletedAt != null) throw StateError(AppStrings.trData('卡片不存在'));
     final existing = await (db.select(db.creditCardBills)
           ..where((b) =>
               b.cardId.equals(cardId) &
@@ -127,8 +127,8 @@ extension CreditRepositoryWrites on CreditRepository {
     int? amountCents,
     int? minPaymentCents,
   }) async {
-    if (amountCents != null && amountCents <= 0) throw ArgumentError('应还额必须大于 0');
-    if (minPaymentCents != null && minPaymentCents <= 0) throw ArgumentError('最低还款必须大于 0');
+    if (amountCents != null && amountCents <= 0) throw ArgumentError(AppStrings.trData('应还额必须大于 0'));
+    if (minPaymentCents != null && minPaymentCents <= 0) throw ArgumentError(AppStrings.trData('最低还款必须大于 0'));
     final nowMs = clock.now().millisecondsSinceEpoch;
     return db.into(db.creditCardBills).insert(CreditCardBillsCompanion.insert(
           cardId: cardId,
@@ -150,12 +150,12 @@ extension CreditRepositoryWrites on CreditRepository {
     bool clearMin = false,
     String? dueDate,
   }) async {
-    if (amountCents != null && amountCents <= 0) throw ArgumentError('应还额必须大于 0');
-    if (minPaymentCents != null && minPaymentCents <= 0) throw ArgumentError('最低还款必须大于 0');
+    if (amountCents != null && amountCents <= 0) throw ArgumentError(AppStrings.trData('应还额必须大于 0'));
+    if (minPaymentCents != null && minPaymentCents <= 0) throw ArgumentError(AppStrings.trData('最低还款必须大于 0'));
     final nowMs = clock.now().millisecondsSinceEpoch;
     await db.transaction(() async {
       final before = await getBill(id);
-      if (before == null || before.deletedAt != null) throw StateError('账单不存在');
+      if (before == null || before.deletedAt != null) throw StateError(AppStrings.trData('账单不存在'));
       final dueChanged = dueDate != null && dueDate != before.dueDate;
       await (db.update(db.creditCardBills)..where((b) => b.id.equals(id))).write(CreditCardBillsCompanion(
             statementAmountCents: clearAmount
@@ -180,11 +180,11 @@ extension CreditRepositoryWrites on CreditRepository {
     required DateTime occurredAt,
   }) async {
     Money.cents(amountCents);
-    if (amountCents <= 0) throw ArgumentError('还款金额必须大于 0');
+    if (amountCents <= 0) throw ArgumentError(AppStrings.trData('还款金额必须大于 0'));
     final nowMs = clock.now().millisecondsSinceEpoch;
     return db.transaction(() async {
       final bill = await getBill(billId);
-      if (bill == null || bill.deletedAt != null) throw StateError('账单不存在');
+      if (bill == null || bill.deletedAt != null) throw StateError(AppStrings.trData('账单不存在'));
       final txnId = await db.into(db.transactions).insert(TransactionsCompanion.insert(
             kind: 'transfer',
             subtype: const Value('credit_card_repayment'),

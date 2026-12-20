@@ -35,7 +35,7 @@ extension AiChatServiceActions on AiChatService {
         outcomes.add(AiActionOutcome(
           tool: call.tool,
           ok: false,
-          message: '工具未注册（已拒绝）：${call.tool}',
+          message: '${AppStrings.trData('工具未注册（已拒绝）：')}${call.tool}',
         ));
         continue;
       }
@@ -45,23 +45,23 @@ extension AiChatServiceActions on AiChatService {
           outcomes.add(AiActionOutcome(
             tool: call.tool,
             ok: true,
-            message: s == null ? '暂无分类建议' : '分类建议：$s',
+            message: s == null ? AppStrings.trData(AppStrings.trData('暂无分类建议')) : '${AppStrings.trData('分类建议：')}$s',
           ));
         } else {
           outcomes.add(AiActionOutcome(
             tool: call.tool,
             ok: false,
-            message: '只读工具由本地检索层处理：${call.tool}',
+            message: '${AppStrings.trData('只读工具由本地检索层处理：')}${call.tool}',
           ));
         }
         continue;
       }
       try {
         final res = await executor.execute(call.tool, call.args, targetId: call.targetId);
-        var msg = '已执行 ${call.tool}';
+        var msg = '${AppStrings.trData('已执行 ')}${call.tool}';
         if (call.tool == 'createTransaction' && call.args['category_id'] == null) {
           final s = await _suggestion(call.args);
-          if (s != null) msg = '$msg；分类建议：$s（仅建议，未自动写入）';
+          if (s != null) msg = '$msg${AppStrings.trData('；分类建议：')}$s${AppStrings.trData('（仅建议，未自动写入）')}';
         }
         outcomes.add(AiActionOutcome(
           tool: call.tool,
@@ -74,7 +74,7 @@ extension AiChatServiceActions on AiChatService {
       } on AiToolViolation catch (e) {
         outcomes.add(AiActionOutcome(tool: call.tool, ok: false, message: e.message));
       } catch (e) {
-        outcomes.add(AiActionOutcome(tool: call.tool, ok: false, message: '执行失败：$e'));
+        outcomes.add(AiActionOutcome(tool: call.tool, ok: false, message: '${AppStrings.trData('执行失败：')}$e'));
       }
     }
     return outcomes;
@@ -97,7 +97,7 @@ extension AiChatServiceActions on AiChatService {
     for (final c in calls) {
       if (c.tool == 'createTransaction' && c.args['category_id'] == null) {
         final s = await _suggestion(c.args);
-        if (s != null) lines.add('分类建议：$s（仅建议，未自动写入，确认执行后可在账目里修改）');
+        if (s != null) lines.add('${AppStrings.trData('分类建议：')}$s${AppStrings.trData('（仅建议，未自动写入，确认执行后可在账目里修改）')}');
       }
     }
     return lines.join('\n');

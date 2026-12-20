@@ -6,6 +6,7 @@ import 'ai_config_store.dart';
 import 'ai_tool_executor.dart';
 import 'category_suggester.dart';
 import 'tools_registry.dart';
+import '../../../core/app_strings.dart';
 part 'ai_chat_service_actions.dart';
 part 'ai_chat_service_transport.dart';
 

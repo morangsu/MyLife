@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
+import '../../../core/app_strings.dart';
 part 'credit_repository_helpers.dart';
 part 'credit_repository_writes.dart';
 

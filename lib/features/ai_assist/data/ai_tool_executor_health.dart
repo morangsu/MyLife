@@ -5,11 +5,11 @@ extension AiToolExecutorHealth on AiToolExecutor {
   Future<AiToolResult> createDietEntryImpl(AiToolSpec spec, Map<String, dynamic> a, List<String> stripped) async {
     final date = _parseHealthDate(a['local_date'], clock);
     final meal = a['meal_type']?.toString().trim() ?? '';
-    if (!mealTypes.contains(meal)) throw const AiToolViolation('meal_type 必须为 breakfast/lunch/dinner/snack');
+    if (!mealTypes.contains(meal)) throw AiToolViolation(AppStrings.trData('meal_type 必须为 breakfast/lunch/dinner/snack'));
     final foodName = a['food_name']?.toString().trim() ?? '';
-    if (foodName.isEmpty) throw const AiToolViolation('food_name 不能为空');
+    if (foodName.isEmpty) throw AiToolViolation(AppStrings.trData('food_name 不能为空'));
     final amount = _optionalDouble(a, 'amount_grams');
-    if (amount != null && amount <= 0) throw const AiToolViolation('amount_grams 必须大于 0');
+    if (amount != null && amount <= 0) throw AiToolViolation(AppStrings.trData('amount_grams 必须大于 0'));
     var kcal = _optionalDouble(a, 'kcal');
     var protein = _optionalDouble(a, 'protein_g');
     var carbs = _optionalDouble(a, 'carbs_g');
@@ -98,13 +98,13 @@ extension AiToolExecutorHealth on AiToolExecutor {
   Future<AiToolResult> createExerciseEntryImpl(AiToolSpec spec, Map<String, dynamic> a, List<String> stripped) async {
     final date = _parseHealthDate(a['local_date'], clock);
     final name = a['activity_name']?.toString().trim() ?? '';
-    if (name.isEmpty) throw const AiToolViolation('activity_name 不能为空');
+    if (name.isEmpty) throw AiToolViolation(AppStrings.trData('activity_name 不能为空'));
     final duration = _requireInt(a, 'duration_min');
-    if (duration <= 0 || duration > 1440) throw const AiToolViolation('duration_min 需在 1–1440 分钟之间');
+    if (duration <= 0 || duration > 1440) throw AiToolViolation(AppStrings.trData('duration_min 需在 1–1440 分钟之间'));
     var met = _optionalDouble(a, 'met');
     _checkNonNegative(met, 'met');
-    if (met != null && met <= 0) throw const AiToolViolation('met 必须大于 0');
-    if (met != null && met > 30) throw const AiToolViolation('met 过高');
+    if (met != null && met <= 0) throw AiToolViolation(AppStrings.trData('met 必须大于 0'));
+    if (met != null && met > 30) throw AiToolViolation(AppStrings.trData('met 过高'));
     var burned = _optionalDouble(a, 'calories_burned');
     _checkNonNegative(burned, 'calories_burned');
     final distance = _optionalDouble(a, 'distance_km');

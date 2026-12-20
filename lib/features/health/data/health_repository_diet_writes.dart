@@ -20,7 +20,7 @@ extension HealthRepositoryDietWrites on HealthRepository {
     final date = _checkDate(localDate);
     final meal = _checkMeal(mealType);
     final name = foodName.trim();
-    if (name.isEmpty) throw ArgumentError('食物名称不能为空');
+    if (name.isEmpty) throw ArgumentError(AppStrings.trData('食物名称不能为空'));
     _nonNegative(amountGrams, '份量');
     _nonNegative(kcal, '热量');
     _nonNegative(proteinG, '蛋白质');
@@ -70,7 +70,7 @@ extension HealthRepositoryDietWrites on HealthRepository {
     final date = _checkDate(localDate);
     final meal = _checkMeal(mealType);
     final name = foodName.trim();
-    if (name.isEmpty) throw ArgumentError('食物名称不能为空');
+    if (name.isEmpty) throw ArgumentError(AppStrings.trData('食物名称不能为空'));
     _nonNegative(amountGrams, '份量');
     _nonNegative(kcal, '热量');
     _nonNegative(proteinG, '蛋白质');

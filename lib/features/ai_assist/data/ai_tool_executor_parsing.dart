@@ -2,7 +2,7 @@ part of 'ai_tool_executor.dart';
 
 /// AI 工具执行器：参数解析与校验辅助（从主类拆出）。
 int _requireInt(Map<String, dynamic> a, String key) {
-  if (!a.containsKey(key)) throw AiToolViolation('缺少参数 $key');
+  if (!a.containsKey(key)) throw AiToolViolation('${AppStrings.trData('缺少参数 ')}$key');
   return _asInt(a[key], key);
 }
 
@@ -21,24 +21,24 @@ DateTime? _parseOccurred(dynamic v) {
     final iso = DateTime.tryParse(s);
     if (iso != null) return iso.isUtc ? iso.toLocal() : iso;
   }
-  throw const AiToolViolation('occurred_at 必须为毫秒时间戳整数或 ISO 日期时间');
+  throw AiToolViolation(AppStrings.trData('occurred_at 必须为毫秒时间戳整数或 ISO 日期时间'));
 }
 
 int _asInt(dynamic v, String key) {
   if (v is int) return v;
   if (v is double && v == v.roundToDouble()) return v.toInt();
-  throw AiToolViolation('$key 必须为整数');
+  throw AiToolViolation('$key${AppStrings.trData(' 必须为整数')}');
 }
 
 String _parseHealthDate(Object? v, Clock clock) {
   if (v == null || (v is String && v.trim().isEmpty)) return localDate(clock.now());
   final s = v.toString().trim();
   final parts = s.split('-');
-  if (parts.length != 3) throw const AiToolViolation('local_date 必须为 YYYY-MM-DD');
+  if (parts.length != 3) throw AiToolViolation(AppStrings.trData('local_date 必须为 YYYY-MM-DD'));
   final y = int.tryParse(parts[0]), m = int.tryParse(parts[1]), d = int.tryParse(parts[2]);
-  if (y == null || m == null || d == null) throw const AiToolViolation('local_date 必须为 YYYY-MM-DD');
+  if (y == null || m == null || d == null) throw AiToolViolation(AppStrings.trData('local_date 必须为 YYYY-MM-DD'));
   final dt = DateTime(y, m, d);
-  if (localDate(dt) != s) throw const AiToolViolation('local_date 非法');
+  if (localDate(dt) != s) throw AiToolViolation(AppStrings.trData('local_date 非法'));
   return s;
 }
 
@@ -52,7 +52,7 @@ double? _optionalDouble(Map<String, dynamic> a, String key) {
     final d = double.tryParse(t);
     if (d != null) return d;
   }
-  throw AiToolViolation('$key 必须为数字');
+  throw AiToolViolation('$key${AppStrings.trData(' 必须为数字')}');
 }
 
 String? _optionalText(Object? v) {
@@ -61,7 +61,7 @@ String? _optionalText(Object? v) {
 }
 
 void _checkNonNegative(double? v, String key) {
-  if (v != null && (v.isNaN || v.isInfinite || v < 0)) throw AiToolViolation('$key 不能为负数');
+  if (v != null && (v.isNaN || v.isInfinite || v < 0)) throw AiToolViolation('$key${AppStrings.trData(' 不能为负数')}');
 }
 
 List<String> _readTags(dynamic v) {

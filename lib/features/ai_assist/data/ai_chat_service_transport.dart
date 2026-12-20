@@ -7,16 +7,16 @@ extension AiChatServiceTransport on AiChatService {
     if (text.isEmpty) return const AiChatReply(reply: '', actions: [], fallback: false);
     final config = await store.loadConfig();
     if (!config.enabled) {
-      return const AiChatReply(
-        reply: 'AI 已关闭，可在“AI 设置”中开启。你仍可以继续使用本地记账、待办、日记等功能。',
+      return AiChatReply(
+        reply: AppStrings.trData('AI 已关闭，可在“AI 设置”中开启。你仍可以继续使用本地记账、待办、日记等功能。'),
         actions: [],
         fallback: true,
       );
     }
     final apiKey = await store.loadApiKey();
     if (apiKey == null) {
-      return const AiChatReply(
-        reply: '尚未配置 API Key，请到“AI 设置”填写（仅保存在本机安全存储）。',
+      return AiChatReply(
+        reply: AppStrings.trData('尚未配置 API Key，请到“AI 设置”填写（仅保存在本机安全存储）。'),
         actions: [],
         fallback: true,
       );
@@ -82,7 +82,7 @@ extension AiChatServiceTransport on AiChatService {
     }
     if (response == null) {
       return AiChatReply(
-        reply: 'AI 调用失败：$lastError。可稍后重试，或继续使用本地功能。',
+        reply: '${AppStrings.trData('AI 调用失败：')}$lastError${AppStrings.trData('。可稍后重试，或继续使用本地功能。')}',
         actions: const [],
         fallback: true,
       );
@@ -103,8 +103,8 @@ extension AiChatServiceTransport on AiChatService {
     }
     final config = await store.loadConfig();
     if (!config.enabled) {
-      yield const AiChatStreamDone(AiChatReply(
-        reply: 'AI 已关闭，可在“AI 设置”中开启。你仍可以继续使用本地记账、待办、日记等功能。',
+      yield AiChatStreamDone(AiChatReply(
+        reply: AppStrings.trData('AI 已关闭，可在“AI 设置”中开启。你仍可以继续使用本地记账、待办、日记等功能。'),
         actions: [],
         fallback: true,
       ));
@@ -112,8 +112,8 @@ extension AiChatServiceTransport on AiChatService {
     }
     final apiKey = await store.loadApiKey();
     if (apiKey == null) {
-      yield const AiChatStreamDone(AiChatReply(
-        reply: '尚未配置 API Key，请到“AI 设置”填写（仅保存在本机安全存储）。',
+      yield AiChatStreamDone(AiChatReply(
+        reply: AppStrings.trData('尚未配置 API Key，请到“AI 设置”填写（仅保存在本机安全存储）。'),
         actions: [],
         fallback: true,
       ));
@@ -196,7 +196,7 @@ extension AiChatServiceTransport on AiChatService {
             yield AiChatStreamCancelled(partialText: emittedText);
             return;
           }
-          if (buffer.isEmpty) throw const AiClientException('响应缺少 content');
+          if (buffer.isEmpty) throw AiClientException(AppStrings.trData('响应缺少 content'));
           response = OpenAiCompatibleClient.parseModelContent(buffer.toString(), usage: usage);
           break;
         } else {
@@ -216,7 +216,7 @@ extension AiChatServiceTransport on AiChatService {
     }
     if (response == null) {
       yield AiChatStreamDone(AiChatReply(
-        reply: 'AI 调用失败：$lastError。可稍后重试，或继续使用本地功能。',
+        reply: '${AppStrings.trData('AI 调用失败：')}$lastError${AppStrings.trData('。可稍后重试，或继续使用本地功能。')}',
         actions: const [],
         fallback: true,
       ));

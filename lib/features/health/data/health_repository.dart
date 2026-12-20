@@ -8,6 +8,7 @@ import '../../../core/database/database.dart';
 import '../../../core/tags/tag_service.dart';
 import '../domain/food_catalog.dart';
 import '../domain/health_models.dart';
+import '../../../core/app_strings.dart';
 part 'health_repository_extras.dart';
 part 'health_repository_logs.dart';
 part 'health_repository_foods.dart';
