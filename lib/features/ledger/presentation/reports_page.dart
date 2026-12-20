@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
@@ -59,7 +60,7 @@ class _ReportsPageState extends State<ReportsPage> {
       body: SafeArea(
         child: Column(
           children: [
-            PageHeader(title: '报表统计', subtitle: monthKey(_month!), showBack: true),
+            PageHeader(title: AppStrings.of(context).tr('报表统计'), subtitle: monthKey(_month!), showBack: true),
             Expanded(
               child: FutureBuilder<_Report>(
                 future: _future,
@@ -79,7 +80,7 @@ class _ReportsPageState extends State<ReportsPage> {
                           IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
                           Expanded(
                             child: Center(
-                              child: Text('${_month!.year}年${_month!.month}月', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text2)),
+                              child: Text('${_month!.year}${AppStrings.of(context).tr('年')}${_month!.month}${AppStrings.of(context).tr('月')}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text2)),
                             ),
                           ),
                           IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
@@ -88,9 +89,9 @@ class _ReportsPageState extends State<ReportsPage> {
                       PaperCard(
                         child: Row(
                           children: [
-                            Expanded(child: StatBlock(value: Money.cents(r.summary.incomeCents).format(symbol: true, thousands: true), label: '收入', color: t.colors.success)),
-                            Expanded(child: StatBlock(value: Money.cents(r.summary.expenseCents).format(symbol: true, thousands: true), label: '支出')),
-                            Expanded(child: StatBlock(value: Money.cents(r.summary.balanceCents < 0 ? 0 : r.summary.balanceCents).format(symbol: true, thousands: true), label: '结余', color: t.colors.accentStrong)),
+                            Expanded(child: StatBlock(value: Money.cents(r.summary.incomeCents).format(symbol: true, thousands: true), label: AppStrings.of(context).tr('收入'), color: t.colors.success)),
+                            Expanded(child: StatBlock(value: Money.cents(r.summary.expenseCents).format(symbol: true, thousands: true), label: AppStrings.of(context).tr('支出'))),
+                            Expanded(child: StatBlock(value: Money.cents(r.summary.balanceCents < 0 ? 0 : r.summary.balanceCents).format(symbol: true, thousands: true), label: AppStrings.of(context).tr('结余'), color: t.colors.accentStrong)),
                           ],
                         ),
                       ),
@@ -101,23 +102,23 @@ class _ReportsPageState extends State<ReportsPage> {
                           children: [
                             Row(
                               children: [
-                                Text('分类占比', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                                Text(AppStrings.of(context).tr('分类占比'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                                 const Spacer(),
-                                PaperPill(label: '毛额', selected: !_netView, onTap: () => setState(() => _netView = false)),
+                                PaperPill(label: AppStrings.of(context).tr('毛额'), selected: !_netView, onTap: () => setState(() => _netView = false)),
                                 const SizedBox(width: 6),
-                                PaperPill(label: '净额', selected: _netView, onTap: () => setState(() => _netView = true)),
+                                PaperPill(label: AppStrings.of(context).tr('净额'), selected: _netView, onTap: () => setState(() => _netView = true)),
                               ],
                             ),
                             const SizedBox(height: 8),
                             if (entries.isEmpty)
-                              Text('该时间段无支出数据', style: TextStyle(fontSize: 12, color: t.colors.hint))
+                              Text(AppStrings.of(context).tr('该时间段无支出数据'), style: TextStyle(fontSize: 12, color: t.colors.hint))
                             else
                               for (final e in entries)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(vertical: 5),
                                   child: Row(
                                     children: [
-                                      Expanded(child: Text(e.key == null ? '未分类' : (catName[e.key] ?? '未知分类'), style: TextStyle(fontSize: 13, color: t.colors.text))),
+                                      Expanded(child: Text(e.key == null ? AppStrings.of(context).tr('未分类') : (catName[e.key] ?? AppStrings.of(context).tr('未知分类')), style: TextStyle(fontSize: 13, color: t.colors.text))),
                                       Text(
                                         total == 0 ? '0.0%' : '${((e.value * 10000) ~/ total) / 100}%',
                                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.colors.text2),
@@ -135,13 +136,13 @@ class _ReportsPageState extends State<ReportsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('净额视图', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                            Text(AppStrings.of(context).tr('净额视图'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                             const SizedBox(height: 4),
-                            Text('净支出 = 支出 − 关联退款；默认报表仍为毛额。', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                            Text(AppStrings.of(context).tr('净支出 = 支出 − 关联退款；默认报表仍为毛额。'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                             const SizedBox(height: 8),
-                            _kv(t, '支出（毛额）', Money.cents(r.summary.expenseCents).format()),
-                            _kv(t, '关联退款', Money.cents(r.summary.refundCents).format()),
-                            _kv(t, '净支出', Money.cents(r.summary.netExpenseCents < 0 ? 0 : r.summary.netExpenseCents).format(), highlight: true),
+                            _kv(t, AppStrings.of(context).tr('支出（毛额）'), Money.cents(r.summary.expenseCents).format()),
+                            _kv(t, AppStrings.of(context).tr('关联退款'), Money.cents(r.summary.refundCents).format()),
+                            _kv(t, AppStrings.of(context).tr('净支出'), Money.cents(r.summary.netExpenseCents < 0 ? 0 : r.summary.netExpenseCents).format(), highlight: true),
                           ],
                         ),
                       ),
@@ -150,11 +151,11 @@ class _ReportsPageState extends State<ReportsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('信用卡还款（不计收支）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                            Text(AppStrings.of(context).tr('信用卡还款（不计收支）'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                             const SizedBox(height: 4),
-                            Text('按 kind=transfer AND subtype=credit_card_repayment 汇总，与支出统计物理隔离。', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                            Text(AppStrings.of(context).tr('按 kind=transfer AND subtype=credit_card_repayment 汇总，与支出统计物理隔离。'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                             const SizedBox(height: 8),
-                            _kv(t, '本月还款', Money.cents(r.repaymentCents).format(), highlight: true),
+                            _kv(t, AppStrings.of(context).tr('本月还款'), Money.cents(r.repaymentCents).format(), highlight: true),
                           ],
                         ),
                       ),

@@ -102,6 +102,11 @@ flutter build apk --debug --target-platform android-arm64
   - **真机点击级验证（补齐）**：在 Android 13 arm64 手机上实际完成：设置→发票管理→附件添加→系统文件选择器（DocumentsUI）选择中文发票 PDF→加密保存为 `attach_<sha>.pdf`→应用内 PDF 预览（渲染中文页面、1/1 页码、关闭后临时预览文件删除）→PDF「识别」（OCR 正确识别发票号码 87654321/销售方/购买方/税额）→「应用识别字段」成功后发票卡片与数据库字段更新；测试期间发现并修复 Android 原生 `pdf_render` 通道路径校验未包含 `app_flutter` 导致预览报 bad_args 的真实 bug（已重新构建安装）；WorkManager 两个周期任务已注册到系统并强制运行成功（`cmd jobscheduler run -f`，无错误；15 分钟自然周期未等待）；测试数据为临时注入，完成后已用备份恢复手机原数据并清理测试附件/PDF。
   - **手机 UI 真实云账号同步验证（WebDAV/坚果云）**：通过 adb 在手机云同步页开启开关并用 `input text` 输入 WebDAV 地址/远端路径/用户名/密码→保存配置→点击「立即同步增量」：界面显示“上次同步：2026-12-20 01:24（上传 1 条）”，远端真实出现 `base-1.bin`/`manifest.bin`/`media-index.bin`/`media/`；随后点击「上传加密备份」：远端出现 v3 加密全量 `latest.backup`（53,366 字节）并重建 generation 2（`base-2.bin`，旧 `base-1.bin` 经真实 WebDAV DELETE 清理成功）。测试完成后已清除手机端测试云配置/WebDAV 密码（保留原有同步密钥与媒体密钥）、清理数据库 `sync_items` 与 `app_settings` 的 `sync.%` 元数据，确认云同步页恢复“未开启”且用户数据行数不变（3 流水/1 发票/1 附件）。远端测试目录 `mylife-ui-20261220` 的 `latest.backup` 与 `.d` 内容均已经 WebDAV 删除，但坚果云 WebDAV 对顶层空目录 DELETE 返回 403，空目录留在坚果云根目录（连同之前的 `mylife-e2e-20261219163514` 空目录），需网页端手动删除。
   - **尚需人工/外部验证项**：WorkManager 15 分钟自然周期触发未实际等待；手机端 UI 仅实际验证 WebDAV（GitHub/Gitee 的 UI 表单与保存逻辑共用同一路径，真实双设备 E2E 已在主机侧覆盖）；备份为明文 zip 时附件文件也会以明文随包（与数据库明文导出同等级），加密 `.backup`/云同步仍为密文；PDF OCR 仅本地规则，扫描件复杂排版准确率未系统评估。
+**继续迁移记账/报表等页面与备份阶段拆分（Round 62）**：
+  - **文案迁移**：继续将记账首页（`ledger_page.dart`）、报表页（`reports_page.dart`）以及本批次中未提交的日记编辑页/分类页等主要可见文案迁移到 `AppStrings.tr`；`app_strings.dart` 补充对应英文映射。
+  - **备份拆分**：按业务表映射与恢复阶段继续拆分 backup 导入/合并实现（`backup_import_mappers.dart`、`backup_merge_phases.dart`），主流程保留转发/调用，既有 API 不变。
+  - **验证**：`dart analyze lib test tool` 0 error / 0 warning；全量 `flutter test --no-pub` 305/305 通过（首次运行受并行资源影响有备份加密测试超时，重跑通过）。
+  - **待继续**：预算页、健康编辑/食物库、订阅/保险/发票/OCR/云同步/备份等页面文案；备份剩余业务表合并阶段和 cloud_sync 页面剩余 UI 拆分。
 **日记编辑/分类页文案迁移（Round 61）**：
   - 说明：本轮实际改动为日记编辑页与分类页文案；备份表映射/合并阶段拆分已在 Round 60 提交，以下前两条为上一轮回顾。
   - **备份导入表映射**：新增 part `backup_import_mappers.dart`，拆出 `insertImportedJournal` / `insertImportedHealth` / `insertImportedTodoSubtask`；导入主流程由 509 行降至约 433 行。

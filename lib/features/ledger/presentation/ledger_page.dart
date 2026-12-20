@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
@@ -158,7 +159,7 @@ class _LedgerPageState extends State<LedgerPage> {
         padding: const EdgeInsets.only(bottom: 84),
         child: FloatingActionButton(
           onPressed: () => context.push('/ledger/new'),
-          tooltip: '记一笔',
+          tooltip: AppStrings.of(context).tr('记一笔'),
           child: const Icon(Icons.add),
         ),
       ),
@@ -167,18 +168,18 @@ class _LedgerPageState extends State<LedgerPage> {
         child: Column(
           children: [
             PageHeader(
-              title: '记账',
-              subtitle: '月度流水与固定支出',
+              title: AppStrings.of(context).tr('记账'),
+              subtitle: AppStrings.of(context).tr('月度流水与固定支出'),
               actions: [
                 IconButton(
                   onPressed: () => context.push('/search'),
                   icon: const Icon(Icons.search),
-                  tooltip: '搜索',
+                  tooltip: AppStrings.of(context).tr('搜索'),
                 ),
                 IconButton(
                   onPressed: () => context.push('/reports'),
                   icon: const Icon(Icons.bar_chart),
-                  tooltip: '报表',
+                  tooltip: AppStrings.of(context).tr('报表'),
                 ),
               ],
             ),
@@ -197,12 +198,12 @@ class _LedgerPageState extends State<LedgerPage> {
                       final budgetColor = budgetTotal != null && budgetTotal > 0 && spent > budgetTotal
                           ? t.colors.danger
                           : (budgetTotal != null && budgetTotal > 0 && spent * 100 >= budgetTotal * 80 ? t.colors.warning : t.colors.accentStrong);
-                      final budgetValue = budgetTotal != null ? Money.cents(budgetTotal).format(symbol: true, thousands: true) : '未设预算';
-                      final budgetSub = budgetTotal != null ? '已用 ${Money.cents(spent).format(symbol: true, thousands: true)}' : '点击去设置';
-                      final subValue = '${Money.cents(o?.subscriptionMonthlyCents ?? 0).format(symbol: true, thousands: true)}/月';
-                      final subSub = '${o?.subscriptionCount ?? 0} 个活跃';
+                      final budgetValue = budgetTotal != null ? Money.cents(budgetTotal).format(symbol: true, thousands: true) : AppStrings.of(context).tr('未设预算');
+                      final budgetSub = budgetTotal != null ? '${AppStrings.of(context).tr('已用')} ${Money.cents(spent).format(symbol: true, thousands: true)}' : AppStrings.of(context).tr('点击去设置');
+                      final subValue = '${Money.cents(o?.subscriptionMonthlyCents ?? 0).format(symbol: true, thousands: true)}/${AppStrings.of(context).tr('月')}';
+                      final subSub = '${o?.subscriptionCount ?? 0} ${AppStrings.of(context).tr('个活跃')}';
                       final insValue = Money.cents(o?.insuranceCents ?? 0).format(symbol: true, thousands: true);
-                      final insSub = '本月 ${o?.insuranceCount ?? 0} 笔';
+                      final insSub = '${AppStrings.of(context).tr('本月')} ${o?.insuranceCount ?? 0} ${AppStrings.of(context).tr('笔')}';
                       return PaperCard(
                         padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
                         child: Column(
@@ -212,7 +213,7 @@ class _LedgerPageState extends State<LedgerPage> {
                                 IconButton(
                                   onPressed: () => _shiftMonth(-1),
                                   icon: const Icon(Icons.chevron_left),
-                                  tooltip: '上个月',
+                                  tooltip: AppStrings.of(context).tr('上个月'),
                                   visualDensity: VisualDensity.compact,
                                 ),
                                 Expanded(
@@ -222,10 +223,10 @@ class _LedgerPageState extends State<LedgerPage> {
                                       children: [
                                         Icon(Icons.calendar_month_outlined, size: 15, color: t.colors.accentStrong),
                                         const SizedBox(width: 6),
-                                        Text('${_month!.year}年${_month!.month}月', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.colors.text)),
+                                        Text('${_month!.year}${AppStrings.of(context).tr('年')}${_month!.month}${AppStrings.of(context).tr('月')}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.colors.text)),
                                         if (month == monthKey(s.clock.now())) ...[
                                           const SizedBox(width: 6),
-                                          const PaperBadge(label: '本月', kind: BadgeKind.accent),
+                                          PaperBadge(label: AppStrings.of(context).tr('本月'), kind: BadgeKind.accent),
                                         ],
                                       ],
                                     ),
@@ -234,7 +235,7 @@ class _LedgerPageState extends State<LedgerPage> {
                                 IconButton(
                                   onPressed: () => _shiftMonth(1),
                                   icon: const Icon(Icons.chevron_right),
-                                  tooltip: '下个月',
+                                  tooltip: AppStrings.of(context).tr('下个月'),
                                   visualDensity: VisualDensity.compact,
                                 ),
                               ],
@@ -244,9 +245,9 @@ class _LedgerPageState extends State<LedgerPage> {
                               padding: const EdgeInsets.fromLTRB(6, 12, 6, 2),
                               child: Row(
                                 children: [
-                                  Expanded(child: StatBlock(value: sum == null ? '—' : Money.cents(sum.incomeCents).format(symbol: true, thousands: true), label: '收入', color: t.colors.success)),
+                                  Expanded(child: StatBlock(value: sum == null ? '—' : Money.cents(sum.incomeCents).format(symbol: true, thousands: true), label: AppStrings.of(context).tr('收入'), color: t.colors.success)),
                                   Expanded(child: StatBlock(value: sum == null ? '—' : Money.cents(sum.expenseCents).format(symbol: true, thousands: true), label: '支出')),
-                                  Expanded(child: StatBlock(value: sum == null ? '—' : Money.cents(sum.balanceCents < 0 ? 0 : sum.balanceCents).format(symbol: true, thousands: true), label: '结余', color: t.colors.accentStrong)),
+                                  Expanded(child: StatBlock(value: sum == null ? '—' : Money.cents(sum.balanceCents < 0 ? 0 : sum.balanceCents).format(symbol: true, thousands: true), label: AppStrings.of(context).tr('结余'), color: t.colors.accentStrong)),
                                 ],
                               ),
                             ),
@@ -256,11 +257,11 @@ class _LedgerPageState extends State<LedgerPage> {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  miniStat(icon: Icons.savings_outlined, label: '预算', value: budgetValue, sub: budgetSub, color: budgetColor, onTap: () => context.push('/budgets')),
+                                  miniStat(icon: Icons.savings_outlined, label: AppStrings.of(context).tr('预算'), value: budgetValue, sub: budgetSub, color: budgetColor, onTap: () => context.push('/budgets')),
                                   Container(width: 1, height: 42, color: t.colors.border),
-                                  miniStat(icon: Icons.subscriptions_outlined, label: '订阅', value: subValue, sub: subSub, color: t.colors.accentStrong, onTap: () => context.push('/subscriptions')),
+                                  miniStat(icon: Icons.subscriptions_outlined, label: AppStrings.of(context).tr('订阅'), value: subValue, sub: subSub, color: t.colors.accentStrong, onTap: () => context.push('/subscriptions')),
                                   Container(width: 1, height: 42, color: t.colors.border),
-                                  miniStat(icon: Icons.shield_outlined, label: '保险', value: insValue, sub: insSub, color: t.colors.accentStrong, onTap: () => context.push('/insurance')),
+                                  miniStat(icon: Icons.shield_outlined, label: AppStrings.of(context).tr('保险'), value: insValue, sub: insSub, color: t.colors.accentStrong, onTap: () => context.push('/insurance')),
                                 ],
                               ),
                             ),
@@ -274,10 +275,10 @@ class _LedgerPageState extends State<LedgerPage> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      PaperPill(label: '全部', selected: _filter == 'all', onTap: () => setState(() => _filter = 'all')),
-                      PaperPill(label: '支出', selected: _filter == 'expense', onTap: () => setState(() => _filter = 'expense')),
-                      PaperPill(label: '收入', selected: _filter == 'income', onTap: () => setState(() => _filter = 'income')),
-                      PaperPill(label: '转账', selected: _filter == 'transfer', onTap: () => setState(() => _filter = 'transfer')),
+                      PaperPill(label: AppStrings.of(context).tr('全部'), selected: _filter == 'all', onTap: () => setState(() => _filter = 'all')),
+                      PaperPill(label: AppStrings.of(context).tr('支出'), selected: _filter == 'expense', onTap: () => setState(() => _filter = 'expense')),
+                      PaperPill(label: AppStrings.of(context).tr('收入'), selected: _filter == 'income', onTap: () => setState(() => _filter = 'income')),
+                      PaperPill(label: AppStrings.of(context).tr('转账'), selected: _filter == 'transfer', onTap: () => setState(() => _filter = 'transfer')),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -286,10 +287,10 @@ class _LedgerPageState extends State<LedgerPage> {
                     runSpacing: 8,
                     children: [
                       // 预算/订阅/保险已并入上方统计卡（金额+入口）；此处只留记账工具入口
-                      PaperPill(label: '分类', icon: Icons.category_outlined, onTap: () => context.push('/categories')),
-                      PaperPill(label: '报表', icon: Icons.bar_chart, onTap: () => context.push('/reports')),
-                      PaperPill(label: '信用卡', icon: Icons.credit_card, onTap: () => context.push('/credit')),
-                      PaperPill(label: '发票', icon: Icons.receipt_long_outlined, onTap: () => context.push('/invoices')),
+                      PaperPill(label: AppStrings.of(context).tr('分类'), icon: Icons.category_outlined, onTap: () => context.push('/categories')),
+                      PaperPill(label: AppStrings.of(context).tr('报表'), icon: Icons.bar_chart, onTap: () => context.push('/reports')),
+                      PaperPill(label: AppStrings.of(context).tr('信用卡'), icon: Icons.credit_card, onTap: () => context.push('/credit')),
+                      PaperPill(label: AppStrings.of(context).tr('发票'), icon: Icons.receipt_long_outlined, onTap: () => context.push('/invoices')),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -310,8 +311,8 @@ class _LedgerPageState extends State<LedgerPage> {
                           final list = _filter == 'all' ? all : all.where((x) => x.kind == _filter).toList();
                           if (list.isEmpty) {
                             return EmptyState(
-                              title: '本月还没有记录',
-                              hint: '点击右下角按钮记一笔',
+                              title: AppStrings.of(context).tr('本月还没有记录'),
+                              hint: AppStrings.of(context).tr('点击右下角按钮记一笔'),
                               icon: Icons.account_balance_wallet_outlined,
                               action: FilledButton(
                                 onPressed: () => context.push('/ledger/new'),
