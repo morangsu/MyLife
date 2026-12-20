@@ -383,3 +383,62 @@ for (final j in rows('invoices')) {
       ));
 }
 }
+
+/// 备份导入：账单导入与第二遍关联列回填（退款/还款关联）。
+Future<int> importBillsAndBackfillPhase(
+  AppDatabase db,
+  List<Map<String, dynamic>> Function(String) rows,
+  Map<int, int> txnMap,
+  Map<int, int> cardMap,
+  Map<int, int> billMap,
+) async {
+// credit_card_bills（repayment_txn_id 第二遍回填）
+for (final j in rows('credit_card_bills')) {
+  final card = cardMap[j['cardId'] as int];
+  if (card == null) continue;
+  final id = await db.into(db.creditCardBills).insert(CreditCardBillsCompanion.insert(
+        cardId: card,
+        statementMonth: j['statementMonth'] as String,
+        statementAmountCents: Value(j['statementAmountCents'] as int?),
+        dueDate: j['dueDate'] as String,
+        minPaymentCents: Value(j['minPaymentCents'] as int?),
+        status: Value(j['status'] as String? ?? 'pending'),
+        remindSentAt: Value(j['remindSentAt'] as int?),
+        deletedAt: Value(j['deletedAt'] as int?),
+        createdAt: j['createdAt'] as int,
+        updatedAt: j['updatedAt'] as int,
+      ));
+  billMap[j['id'] as int] = id;
+}
+
+// 第二遍：回填关联列
+var dangling = 0;
+for (final j in rows('transactions')) {
+  final newId = txnMap[j['id'] as int]!;
+  final oldRefund = j['refundOfId'] as int?;
+  final oldBill = j['creditCardBillId'] as int?;
+  final refundNew = oldRefund != null ? txnMap[oldRefund] : null;
+  final billNew = oldBill != null ? billMap[oldBill] : null;
+  if ((oldRefund != null && refundNew == null) || (oldBill != null && billNew == null)) dangling++;
+  if (refundNew != null || billNew != null) {
+    await (db.update(db.transactions)..where((t) => t.id.equals(newId))).write(
+      TransactionsCompanion(
+        refundOfId: Value(refundNew),
+        creditCardBillId: Value(billNew),
+      ),
+    );
+  }
+}
+for (final j in rows('credit_card_bills')) {
+  final newId = billMap[j['id'] as int];
+  final oldTxn = j['repaymentTxnId'] as int?;
+  if (newId == null) continue;
+  final newTxn = oldTxn != null ? txnMap[oldTxn] : null;
+  if (oldTxn != null && newTxn == null) dangling++;
+  if (newTxn != null) {
+    await (db.update(db.creditCardBills)..where((b) => b.id.equals(newId)))
+        .write(CreditCardBillsCompanion(repaymentTxnId: Value(newTxn)));
+  }
+}
+  return dangling;
+}
