@@ -111,6 +111,58 @@ class SyncDelta {
   }
 }
 
+/// 单条同步冲突摘要（不包含业务字段值，只记录标识/字段名/胜出方/版本）。
+class SyncConflict {
+  final String table;
+  final String? localKey;
+  final String? gid;
+  final List<String> fields;
+  final String winner; // local | remote
+  final String kind; // field | delete_vs_edit
+  final int localRev;
+  final int remoteRev;
+  final String remoteDeviceId;
+  final int occurredAt;
+  const SyncConflict({
+    required this.table,
+    this.localKey,
+    this.gid,
+    this.fields = const [],
+    required this.winner,
+    required this.kind,
+    required this.localRev,
+    required this.remoteRev,
+    required this.remoteDeviceId,
+    required this.occurredAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'table': table,
+        if (localKey != null) 'localKey': localKey,
+        if (gid != null) 'gid': gid,
+        'fields': fields,
+        'winner': winner,
+        'kind': kind,
+        'localRev': localRev,
+        'remoteRev': remoteRev,
+        'remoteDeviceId': remoteDeviceId,
+        'occurredAt': occurredAt,
+      };
+
+  factory SyncConflict.fromJson(Map<String, dynamic> m) => SyncConflict(
+        table: m['table']?.toString() ?? '',
+        localKey: m['localKey']?.toString(),
+        gid: m['gid']?.toString(),
+        fields: [for (final f in (m['fields'] as List? ?? const [])) f.toString()],
+        winner: m['winner']?.toString() ?? 'remote',
+        kind: m['kind']?.toString() ?? 'field',
+        localRev: (m['localRev'] as num?)?.toInt() ?? 0,
+        remoteRev: (m['remoteRev'] as num?)?.toInt() ?? 0,
+        remoteDeviceId: m['remoteDeviceId']?.toString() ?? '',
+        occurredAt: (m['occurredAt'] as num?)?.toInt() ?? 0,
+      );
+}
+
 class SyncReport {
   final bool bootstrapped;
   final bool uploadedDelta;
@@ -119,5 +171,15 @@ class SyncReport {
   final int conflicts;
   final int uploadedBytes;
   final int generation;
-  const SyncReport({this.bootstrapped = false, this.uploadedDelta = false, this.appliedOps = 0, this.uploadedOps = 0, this.conflicts = 0, this.uploadedBytes = 0, this.generation = 1});
+  final List<SyncConflict> conflictDetails;
+  const SyncReport({
+    this.bootstrapped = false,
+    this.uploadedDelta = false,
+    this.appliedOps = 0,
+    this.uploadedOps = 0,
+    this.conflicts = 0,
+    this.uploadedBytes = 0,
+    this.generation = 1,
+    this.conflictDetails = const [],
+  });
 }

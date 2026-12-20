@@ -438,4 +438,91 @@ void main() {
     final previewDir = Directory('${temp.path}/preview');
     expect(previewDir.existsSync() ? previewDir.listSync() : const [], isEmpty, reason: '图片识别结束后清理临时明文预览');
   });
+
+  testWidgets('PDF 文本层优先：字段完整时不调用页面渲染/OCR', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final temp = Directory.systemTemp.createTempSync('mylife_pdf_text_layer_');
+    final db = AppDatabase.memory();
+    final clock = FakeClock(DateTime(2026, 12, 19, 12));
+    final attachments = AttachmentService(
+      db: db,
+      clock: clock,
+      mediaCipher: LocalMediaCipher(MemoryStringStore()),
+      docsDirProvider: () async => temp,
+    );
+    final s = AppServices(
+      db: db,
+      clock: clock,
+      aiStore: MemoryKeyValueStore(),
+      syncStore: MemoryKeyValueStore(),
+      attachmentService: attachments,
+    );
+    addTearDown(() async {
+      await s.dispose();
+      try {
+        if (temp.existsSync()) temp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    await tester.runAsync(() async {
+      await attachments.addBytes(
+        ownerType: 'invoice',
+        ownerId: 1,
+        bytes: Uint8List.fromList(utf8.encode('%PDF-1.4 text layer')),
+        fileName: '电子发票.pdf',
+        mime: 'application/pdf',
+      );
+    });
+    var ocrCalls = 0;
+    var rendererCalls = 0;
+    Future<String> fakeText(String path) async => '''电子发票（普通发票）
+发票号码：24312000000123456789
+购买方信息
+名称：上海星河科技有限公司
+销售方信息
+名称：北京云帆商贸有限公司
+合计
+¥100.00
+¥13.00''';
+    Future<OcrResult> failOcr(String path) async {
+      ocrCalls++;
+      return const OcrResult(blocks: [], outcome: OcrOutcome.failed, elapsedMs: 0, error: 'should not run');
+    }
+    const channel = MethodChannel('mylife/pdf_render');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'renderPage' || call.method == 'pageCount') rendererCalls++;
+      return null;
+    });
+    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(AppScope(
+      services: s,
+      child: MaterialApp(
+        theme: buildPaperTheme(c: paperLight, brightness: Brightness.light),
+        home: Scaffold(body: Padding(padding: const EdgeInsets.all(16), child: AttachmentSection(ownerType: 'invoice', ownerId: 1, recognizer: failOcr, textExtractor: fakeText))),
+      ),
+    ));
+    await tester.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('识别'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.textContaining('识别结果 · 电子发票.pdf'), findsOneWidget);
+    expect(find.textContaining('购买方：上海星河科技有限公司'), findsOneWidget);
+    expect(find.textContaining('销售方：北京云帆商贸有限公司'), findsOneWidget);
+    expect(find.textContaining('税额：13.00 元'), findsOneWidget);
+    expect(rendererCalls, 0);
+    expect(ocrCalls, 0);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('关闭').first);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pump();
+    final previewDir = Directory('${temp.path}/preview');
+    expect(previewDir.existsSync() ? previewDir.listSync() : const [], isEmpty, reason: '文本层识别后清理临时 PDF');
+  });
 }

@@ -231,6 +231,10 @@ void main() {
     await ea.sync(); // A 上传 rev+1
     final rb = await eb.sync(); // B 应用 A 冲突，本地 gid/device-b 胜出
     expect(rb.conflicts, greaterThanOrEqualTo(1));
+    expect(rb.conflictDetails, isNotEmpty);
+    expect(rb.conflictDetails.first.table, 'transactions');
+    expect(rb.conflictDetails.first.fields, contains('note'));
+    expect(rb.conflictDetails.first.winner, 'local');
     expect((await _rows(b, 'transactions')).single['note'], '来自B');
     expect(rb.uploadedDelta, isTrue, reason: '冲突合并结果需再发布');
     await ea.sync(); // A 拉取 B 的胜出值

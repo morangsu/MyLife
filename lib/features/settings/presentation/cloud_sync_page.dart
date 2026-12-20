@@ -10,6 +10,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
 import '../../sync/data/auto_sync_coordinator.dart';
 import '../../sync/data/background_sync.dart';
+import '../../sync/domain/sync_models.dart';
 import '../data/cloud_sync_service.dart';
 import '../data/sync_key_codec.dart';
 
@@ -31,6 +32,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
   String? _syncKeyText;
   String? _lastUploadText;
   BackgroundSyncSummary _bg = const BackgroundSyncSummary();
+  List<SyncConflict> _conflicts = const [];
   bool _showSyncKey = false;
 
   final _webdavUrl = TextEditingController();
@@ -92,11 +94,16 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
     try {
       bg = await BackgroundSyncDiagnostics(s.db, s.clock).load();
     } catch (_) {}
+    var conflicts = const <SyncConflict>[];
+    try {
+      conflicts = await s.cloudSync.store.loadLastConflicts();
+    } catch (_) {}
     setState(() {
       _cfg = cfg;
       _syncKeyText = key;
       _lastUploadText = ms != null ? localDate(DateTime.fromMillisecondsSinceEpoch(ms)) : null;
       _bg = bg;
+      _conflicts = conflicts;
       _loading = false;
     });
   }
@@ -220,6 +227,50 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
       if (mounted) setState(() => _busy = false);
       _snack('清除失败：$e');
     }
+  }
+
+  Future<void> _showConflicts() async {
+    final s = _s!;
+    try {
+      final list = await s.cloudSync.store.loadLastConflicts();
+      if (mounted) setState(() => _conflicts = list);
+    } catch (_) {}
+    if (!mounted) return;
+    if (_conflicts.isEmpty) {
+      _snack('当前没有同步冲突记录');
+      return;
+    }
+    final list = _conflicts;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('同步冲突详情（${list.length}）'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: list.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (_, i) {
+              final c = list[i];
+              final fields = c.fields.isEmpty ? '删除/编辑冲突' : c.fields.join(', ');
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${c.table} · #${c.localKey ?? c.gid ?? '-'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text('冲突字段：$fields', style: const TextStyle(fontSize: 12)),
+                    Text('保留：${c.winner == 'local' ? '本机版本' : '远端版本'} · 本地 rev ${c.localRev} / 远端 rev ${c.remoteRev}', style: const TextStyle(fontSize: 11)),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭'))],
+      ),
+    );
   }
 
   String _timeText(int? ms) {
@@ -684,6 +735,23 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                             ],
                           ),
                         ),
+                        if (_conflicts.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          PaperCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('最近同步冲突（${_conflicts.length}）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                                const SizedBox(height: 6),
+                                Text('最近一次增量同步中双方同时修改的字段已按设备版本决胜；可查看详细记录，下一次无冲突同步后会清空。', style: TextStyle(fontSize: 11.5, height: 1.5, color: t.colors.hint)),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(onPressed: _showConflicts, child: const Text('查看冲突详情')),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         PaperCard(
                           child: Column(

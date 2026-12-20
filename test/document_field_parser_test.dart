@@ -80,4 +80,47 @@ void main() {
     expect(f.coverageStart, '2026-01-01');
     expect(f.coverageEnd, '2026-12-31');
   });
+
+  test('英文发票 OCR：Invoice No / Bill To / Seller / Tax', () {
+    const text = '''INVOICE
+Invoice No: INV-2026-0042
+Bill To: Acme Trading Ltd.
+Seller: Bright Office Supply Inc.
+Subtotal: \$100.00
+Tax: \$13.00
+Total: \$113.00''';
+    final f = DocumentFieldParser.parse('invoice', text);
+    expect(f.invoiceNo, 'INV-2026-0042');
+    expect(f.buyer, 'Acme Trading Ltd.');
+    expect(f.seller, 'Bright Office Supply Inc.');
+    expect(f.taxAmountCents, 1300);
+  });
+
+  test('英文发票：无 Tax 标签时用 Total - Subtotal 估算税额', () {
+    const text = '''INVOICE
+Invoice Number: A-998877
+Customer: Northwind LLC
+Vendor: Contoso Corp
+Subtotal: 100.00
+Total: 113.00''';
+    final f = DocumentFieldParser.parse('invoice', text);
+    expect(f.invoiceNo, 'A-998877');
+    expect(f.buyer, 'Northwind LLC');
+    expect(f.seller, 'Contoso Corp');
+    expect(f.taxAmountCents, 1300);
+  });
+
+  test('英文保险单 OCR：Policy No / Insurer / Coverage / Period', () {
+    const text = '''INSURANCE POLICY
+Policy No: POL-2026-778899
+Insurer: Northstar Insurance Company
+Coverage Amount: \$500,000.00
+Policy Period: 2026-01-01 to 2026-12-31''';
+    final f = DocumentFieldParser.parse('insurance', text);
+    expect(f.policyNo, 'POL-2026-778899');
+    expect(f.insurer, 'Northstar Insurance Company');
+    expect(f.coverageAmountCents, 50000000);
+    expect(f.coverageStart, '2026-01-01');
+    expect(f.coverageEnd, '2026-12-31');
+  });
 }

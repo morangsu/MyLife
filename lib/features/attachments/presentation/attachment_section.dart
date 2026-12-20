@@ -18,8 +18,9 @@ class AttachmentSection extends StatefulWidget {
   final int ownerId; // transaction_id
   final PdfRenderService? renderer;
   final Future<OcrResult> Function(String path)? recognizer;
+  final Future<String> Function(String path)? textExtractor;
   final int maxRecognizePages;
-  const AttachmentSection({super.key, required this.ownerType, required this.ownerId, this.renderer, this.recognizer, this.maxRecognizePages = 5});
+  const AttachmentSection({super.key, required this.ownerType, required this.ownerId, this.renderer, this.recognizer, this.textExtractor, this.maxRecognizePages = 5});
 
   @override
   State<AttachmentSection> createState() => _AttachmentSectionState();
@@ -229,6 +230,22 @@ class _AttachmentSectionState extends State<AttachmentSection> {
       }
       if (a.mime != 'application/pdf') throw StateError('不支持识别该类型附件');
       pdfPath = await s.attachments.writePreview(a);
+      final extractText = widget.textExtractor ?? (p) => const PdfRenderService().extractText(p);
+      final textLayer = (await extractText(pdfPath)).trim();
+      if (textLayer.isNotEmpty) {
+        final layerFields = DocumentFieldParser.parse(widget.ownerType, textLayer);
+        if (_fieldsComplete(widget.ownerType, layerFields)) {
+          if (!mounted) return;
+          final applyLayer = await showDialog<bool>(
+            context: context,
+            builder: (_) => _OcrResultDialog(ownerType: widget.ownerType, fileName: a.fileName, text: textLayer, fields: layerFields),
+          );
+          if (applyLayer == true && !layerFields.isEmpty) {
+            await _applyFields(s, layerFields);
+          }
+          return;
+        }
+      }
       var pageCount = 1;
       try {
         pageCount = await renderer.pageCount(pdfPath);
@@ -258,7 +275,21 @@ class _AttachmentSectionState extends State<AttachmentSection> {
         if (_fieldsComplete(widget.ownerType, partial)) break;
       }
       if (_ocrCancel) throw StateError('已取消识别');
-      if (texts.isEmpty) throw StateError(rendered == 0 ? 'PDF 页面渲染失败' : '未识别到有效文字');
+      if (texts.isEmpty) {
+        if (textLayer.isNotEmpty) {
+          final layerFields = DocumentFieldParser.parse(widget.ownerType, textLayer);
+          if (!mounted) return;
+          final applyLayer = await showDialog<bool>(
+            context: context,
+            builder: (_) => _OcrResultDialog(ownerType: widget.ownerType, fileName: a.fileName, text: textLayer, fields: layerFields),
+          );
+          if (applyLayer == true && !layerFields.isEmpty) {
+            await _applyFields(s, layerFields);
+          }
+          return;
+        }
+        throw StateError(rendered == 0 ? 'PDF 页面渲染失败' : '未识别到有效文字');
+      }
       final text = texts.join('\n');
       final fields = DocumentFieldParser.parse(widget.ownerType, text);
       if (!mounted) return;

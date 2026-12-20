@@ -9,6 +9,7 @@ import 'package:my_life/features/settings/data/cloud_sync_service.dart';
 import 'package:my_life/features/settings/data/sync_key_codec.dart';
 import 'package:my_life/features/settings/presentation/cloud_sync_page.dart';
 import 'package:my_life/features/sync/data/background_sync.dart';
+import 'package:my_life/features/sync/domain/sync_models.dart';
 
 void main() {
   testWidgets('云同步页：后台诊断展示；清除配置凭据但保留同步密钥', (tester) async {
@@ -33,6 +34,9 @@ void main() {
       await store.writeSecret(CloudSyncStore.webdavPasswordKey, 'pw');
       await store.writeSyncKey(key);
       await BackgroundSyncDiagnostics(db, clock).recordFailure(Exception('offline'));
+      await store.saveLastConflicts(const [
+        SyncConflict(table: 'transaction', localKey: '1', gid: 'g-1', fields: ['note'], winner: 'local', kind: 'field', localRev: 3, remoteRev: 2, remoteDeviceId: 'device-a', occurredAt: 0),
+      ]);
     });
     await tester.pumpWidget(AppScope(
       services: s,
@@ -45,6 +49,15 @@ void main() {
     final scrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(find.text('后台周期同步（WorkManager）'), 200, scrollable: scrollable);
     expect(find.textContaining('最近后台错误：Exception: offline'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('最近同步冲突（1）'), 200, scrollable: scrollable);
+    expect(find.text('最近同步冲突（1）'), findsOneWidget);
+    await tester.tap(find.text('查看冲突详情'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.textContaining('同步冲突详情（1）'), findsOneWidget);
+    expect(find.textContaining('冲突字段：note'), findsOneWidget);
+    expect(find.textContaining('保留：本机版本'), findsOneWidget);
+    await tester.tap(find.text('关闭'));
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.scrollUntilVisible(find.text('清除同步配置与凭据'), 200, scrollable: scrollable);
     await tester.tap(find.text('清除同步配置与凭据'));
     await tester.pump(const Duration(milliseconds: 200));

@@ -141,6 +141,7 @@ class CloudSyncStore {
   /// 新版高熵随机同步密钥（Round 37）。
   static const String syncKeyKey = 'mylife.cloud_sync.sync_key';
   static const String lastUploadKey = 'mylife.cloud_sync.last_upload_at';
+  static const String lastConflictsKey = 'mylife.cloud_sync.last_conflicts';
 
   Future<CloudSyncConfig> loadConfig() async {
     try {
@@ -154,10 +155,33 @@ class CloudSyncStore {
 
   Future<void> saveConfig(CloudSyncConfig c) => kv.write(configKey, jsonEncode(c.toJson()));
 
+  Future<void> saveLastConflicts(List<SyncConflict> conflicts) async {
+    if (conflicts.isEmpty) {
+      await kv.delete(lastConflictsKey);
+      return;
+    }
+    await kv.write(lastConflictsKey, jsonEncode([for (final c in conflicts) c.toJson()]));
+  }
+
+  Future<List<SyncConflict>> loadLastConflicts() async {
+    final raw = await kv.read(lastConflictsKey);
+    if (raw == null || raw.trim().isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return [
+          for (final e in decoded)
+            if (e is Map) SyncConflict.fromJson(e.cast<String, dynamic>()),
+        ];
+      }
+    } catch (_) {}
+    return const [];
+  }
+
   /// 清除云同步配置与本机凭据（同步密钥保留，便于恢复或重新配置）。
   Future<void> clearConfigAndSecrets() async {
     await saveConfig(const CloudSyncConfig());
-    for (final key in [webdavPasswordKey, githubTokenKey, giteeTokenKey, passphraseKey, lastUploadKey]) {
+    for (final key in [webdavPasswordKey, githubTokenKey, giteeTokenKey, passphraseKey, lastUploadKey, lastConflictsKey]) {
       await kv.delete(key);
     }
   }
@@ -698,6 +722,7 @@ class CloudSyncService {
       final report = await engine.sync();
       final media = await _syncMedia(storage, key);
       await store.kv.write(CloudSyncStore.lastUploadKey, DateTime.now().millisecondsSinceEpoch.toString());
+      await store.saveLastConflicts(report.conflictDetails);
       return SyncReport(
         bootstrapped: report.bootstrapped,
         uploadedDelta: report.uploadedDelta || media.uploadedEntries > 0,
@@ -706,6 +731,7 @@ class CloudSyncService {
         conflicts: report.conflicts,
         uploadedBytes: report.uploadedBytes,
         generation: report.generation,
+        conflictDetails: report.conflictDetails,
       );
     } finally {
       _syncBusy = false;

@@ -36,6 +36,7 @@
 | `flutter_secure_storage` | 密钥/API Key/云同步令牌与口令安全存储 | BSD-3-Clause（German Saprykin） |
 | `local_auth` | 生物识别/设备凭证应用锁（Android 侧使用 `FlutterFragmentActivity` 与 AppCompat 主题） | BSD-3-Clause（Flutter Authors） |
 | `androidx.appcompat:appcompat` | Android AppCompat 主题（local_auth 要求） | Apache-2.0（Android Open Source Project） |
+| `com.tom-roush:pdfbox-android` | 电子 PDF 文本层提取（附件识别优先文本层） | Apache-2.0（Apache PDFBox / Tom Roush） |
 | `qr_flutter` / `qr` | 同步密钥二维码生成 | BSD-3-Clause（Luke Freeman / Dart QR project authors） |
 | `mobile_scanner` | 同步密钥二维码扫码（相机） | BSD-3-Clause（Julian Steenbakker）；Android 端依赖 Google ML Kit Barcode Scanning（专有，受 Google ML Kit 条款约束）与 AndroidX Camera（Apache-2.0） |
 | `cupertino_icons` | 图标 | MIT（Vladimir Kharlampidi） |

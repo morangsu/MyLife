@@ -86,6 +86,7 @@ class IncrementalSyncEngine {
   final Map<String, _Item> _itemsByKey = {};
   final Map<String, _Item> _itemsByGid = {};
   int _conflicts = 0;
+  final List<SyncConflict> _conflictDetails = [];
   int _appliedOps = 0;
 
   IncrementalSyncEngine({
@@ -105,6 +106,7 @@ class IncrementalSyncEngine {
       if (syncKey.length != 32) throw const SyncException('同步密钥长度非法');
       _deviceId = await _resolveDeviceId();
       _conflicts = 0;
+      _conflictDetails.clear();
       _appliedOps = 0;
       await _loadSchemas();
       final manifestRec = await storage.readObjectRecord(manifestObject);
@@ -148,6 +150,7 @@ class IncrementalSyncEngine {
         conflicts: _conflicts,
         uploadedBytes: published.uploadedBytes,
         generation: finalGen,
+        conflictDetails: List.unmodifiable(_conflictDetails),
       );
     } finally {
       _busy = false;
@@ -520,17 +523,30 @@ class IncrementalSyncEngine {
       final localCanon = _canonicalizeRaw(spec, schema, localRaw);
       final base = item.baseJson == null ? <String, dynamic>{} : (jsonDecode(item.baseJson!) as Map).cast<String, dynamic>();
       var localChanged = false;
+      final changedFields = <String>[];
       for (final f in schema.fields) {
         if (!_eq(localCanon[f], base[f])) {
           localChanged = true;
-          break;
+          changedFields.add(f);
         }
       }
       if (localChanged) {
         final localPendingRev = item.rev + 1;
         final remoteWins = _tupleGreater(op.rev, op.deviceId, localPendingRev, _deviceId);
+        _conflicts++;
+        _conflictDetails.add(SyncConflict(
+          table: spec.entity,
+          localKey: item.localKey,
+          gid: item.gid,
+          fields: changedFields,
+          winner: remoteWins ? 'remote' : 'local',
+          kind: 'delete_vs_edit',
+          localRev: localPendingRev,
+          remoteRev: op.rev,
+          remoteDeviceId: op.deviceId,
+          occurredAt: now,
+        ));
         if (!remoteWins) {
-          _conflicts++;
           item.state = 'active';
           item.baseJson = null;
           item.rev = max(item.rev, op.rev);
@@ -538,7 +554,6 @@ class IncrementalSyncEngine {
           await _saveItem(item);
           return;
         }
-        _conflicts++;
       }
       await _deleteLocalRow(spec, schema, item.localKey);
       item.state = 'deleted';
@@ -598,6 +613,8 @@ class IncrementalSyncEngine {
     final localPendingRev = item.rev + 1;
     final merged = <String, dynamic>{};
     var differs = false;
+    final conflictedFields = <String>[];
+    String? conflictWinner;
     for (final f in schema.fields) {
       final rv = remote[f];
       final lv = localCanon[f];
@@ -614,10 +631,26 @@ class IncrementalSyncEngine {
       } else {
         _conflicts++;
         final remoteWins = _tupleGreater(op.rev, op.deviceId, localPendingRev, _deviceId);
+        conflictedFields.add(f);
+        conflictWinner ??= remoteWins ? 'remote' : 'local';
         use = remoteWins ? rv : lv;
       }
       merged[f] = use;
       if (!_eq(use, lv)) differs = true;
+    }
+    if (conflictedFields.isNotEmpty) {
+      _conflictDetails.add(SyncConflict(
+        table: spec.entity,
+        localKey: item.localKey,
+        gid: item.gid,
+        fields: conflictedFields,
+        winner: conflictWinner ?? 'remote',
+        kind: 'field',
+        localRev: localPendingRev,
+        remoteRev: op.rev,
+        remoteDeviceId: op.deviceId,
+        occurredAt: now,
+      ));
     }
     if (differs) {
       final local = _toLocalRow(spec, schema, merged);
@@ -1039,6 +1072,7 @@ class IncrementalSyncEngine {
       if (syncKey.length != 32) throw const SyncException('同步密钥长度非法');
       _deviceId = await _resolveDeviceId();
       _conflicts = 0;
+      _conflictDetails.clear();
       _appliedOps = 0;
       await _loadSchemas();
       final raw = await storage.readObject(manifestObject);
@@ -1071,7 +1105,7 @@ class IncrementalSyncEngine {
       await _setSetting(baseFileKey, manifest.baseFile);
       await _writeCursors(cursors);
       await _setSetting(lastSyncAtKey, '$now');
-      return SyncReport(appliedOps: _appliedOps, conflicts: _conflicts, generation: manifest.generation);
+      return SyncReport(appliedOps: _appliedOps, conflicts: _conflicts, generation: manifest.generation, conflictDetails: List.unmodifiable(_conflictDetails));
     } finally {
       _busy = false;
     }

@@ -8,6 +8,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.view.WindowManager
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.ByteArrayOutputStream
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -18,6 +21,7 @@ import java.io.File
 class MainActivity : FlutterFragmentActivity() {
     private var pendingSharedImage: String? = null
     private var channel: MethodChannel? = null
+    private var pdfBoxReady: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +59,33 @@ class MainActivity : FlutterFragmentActivity() {
                     canonical.path.startsWith(appFlutter.path + File.separator)
                 if (!allowed || !canonical.exists()) {
                     result.error("bad_args", "file not accessible", null)
+                    return@setMethodCallHandler
+                }
+                if (call.method == "extractText") {
+                    try {
+                        val maxPages = (call.argument<Int>("maxPages") ?: 5).coerceIn(1, 20)
+                        if (!pdfBoxReady) {
+                            PDFBoxResourceLoader.init(applicationContext)
+                            pdfBoxReady = true
+                        }
+                        val doc = PDDocument.load(canonical)
+                        try {
+                            val total = doc.numberOfPages
+                            if (total <= 0) {
+                                result.success("")
+                                return@setMethodCallHandler
+                            }
+                            val stripper = PDFTextStripper()
+                            stripper.startPage = 1
+                            stripper.endPage = minOf(total, maxPages)
+                            val text = stripper.getText(doc)?.trim() ?: ""
+                            result.success(if (text.length > 20000) text.substring(0, 20000) else text)
+                        } finally {
+                            doc.close()
+                        }
+                    } catch (e: Exception) {
+                        result.error("pdf_text_error", e.message, null)
+                    }
                     return@setMethodCallHandler
                 }
                 val pfd = ParcelFileDescriptor.open(canonical, ParcelFileDescriptor.MODE_READ_ONLY)
