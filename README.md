@@ -102,6 +102,15 @@ flutter build apk --debug --target-platform android-arm64
   - **真机点击级验证（补齐）**：在 Android 13 arm64 手机上实际完成：设置→发票管理→附件添加→系统文件选择器（DocumentsUI）选择中文发票 PDF→加密保存为 `attach_<sha>.pdf`→应用内 PDF 预览（渲染中文页面、1/1 页码、关闭后临时预览文件删除）→PDF「识别」（OCR 正确识别发票号码 87654321/销售方/购买方/税额）→「应用识别字段」成功后发票卡片与数据库字段更新；测试期间发现并修复 Android 原生 `pdf_render` 通道路径校验未包含 `app_flutter` 导致预览报 bad_args 的真实 bug（已重新构建安装）；WorkManager 两个周期任务已注册到系统并强制运行成功（`cmd jobscheduler run -f`，无错误；15 分钟自然周期未等待）；测试数据为临时注入，完成后已用备份恢复手机原数据并清理测试附件/PDF。
   - **手机 UI 真实云账号同步验证（WebDAV/坚果云）**：通过 adb 在手机云同步页开启开关并用 `input text` 输入 WebDAV 地址/远端路径/用户名/密码→保存配置→点击「立即同步增量」：界面显示“上次同步：2026-12-20 01:24（上传 1 条）”，远端真实出现 `base-1.bin`/`manifest.bin`/`media-index.bin`/`media/`；随后点击「上传加密备份」：远端出现 v3 加密全量 `latest.backup`（53,366 字节）并重建 generation 2（`base-2.bin`，旧 `base-1.bin` 经真实 WebDAV DELETE 清理成功）。测试完成后已清除手机端测试云配置/WebDAV 密码（保留原有同步密钥与媒体密钥）、清理数据库 `sync_items` 与 `app_settings` 的 `sync.%` 元数据，确认云同步页恢复“未开启”且用户数据行数不变（3 流水/1 发票/1 附件）。远端测试目录 `mylife-ui-20261220` 的 `latest.backup` 与 `.d` 内容均已经 WebDAV 删除，但坚果云 WebDAV 对顶层空目录 DELETE 返回 403，空目录留在坚果云根目录（连同之前的 `mylife-e2e-20261219163514` 空目录），需网页端手动删除。
   - **尚需人工/外部验证项**：WorkManager 15 分钟自然周期触发未实际等待；手机端 UI 仅实际验证 WebDAV（GitHub/Gitee 的 UI 表单与保存逻辑共用同一路径，真实双设备 E2E 已在主机侧覆盖）；备份为明文 zip 时附件文件也会以明文随包（与数据库明文导出同等级），加密 `.backup`/云同步仍为密文；PDF OCR 仅本地规则，扫描件复杂排版准确率未系统评估。
+**六子代理批量拆分剩余大文件（Round 152）**：
+  - 设置/预算组：`settings_page.dart` 309→93、`budgets_page.dart` 365→65、`cloud_sync_page_sections.dart` 280→6（主体移至 `cloud_sync_page_sections_body.dart`）。
+  - 日记/AI UI 组：`journal_list_page.dart` 298→84、`journal_edit_page.dart` 341→137、`ai_settings_page.dart` 296→90、`ai_audit_page.dart` 280→128、`ai_chat_page.dart` 300→194。
+  - 账目/信用卡/回本 UI 组：`bill_detail_page.dart` 324→113、`repayment_detail_page.dart` 344→90、`subscription_list_page.dart` 328→82、`transaction_edit_page.dart` 248→73、`transaction_detail_page.dart` 273→109、`ledger_page_sections.dart` 288→131（再拆 `ledger_page_transaction_list.dart`）。
+  - 待办/健康/备份 UI 组：`todo_edit_page.dart` 313→85、`food_library_page.dart` 315→66、`health_home_page.dart` 245→65、`backup_page.dart` 255→47。
+  - AI/加密/同步服务组：`ai_audit_service.dart` 316→97、`ai_client.dart` 358→151、`db_encryption_service.dart` 349→221、`sync_media_service_sync.dart` 245→40（阶段移至 `sync_media_service_sync_phases.dart`）。
+  - 解析/仓库服务组：`catch_up_service.dart` 331→77、`timeline_repository.dart` 317→186、`backup_crypto.dart` 285→169、`document_field_parser.dart` 239→46、`recycle_bin_repository.dart` 267→123；`incremental_sync_engine.dart` 186 行已为编排/转发骨架，跳过。
+  - **验证**：`dart analyze lib test tool` **0 error / 0 warning**；全量 `flutter test --no-pub --concurrency=1 --timeout 120s` **305/305 通过**；release arm64 APK 重建并安装到 vivo 真机成功，APK 大小 **102,348,023 B**。
+
 **子代理并行拆分（Round 151）**：
   - UI 组：`ledger_page.dart` 429→159 行（新增 `ledger_page_sections.dart`，拆出概览卡/流水列表/_TxnRow）；`timeline_page.dart` 388→139 行（新增 `timeline_page_sections.dart`，拆出 `_buildBody`、骨架/行组件）。
   - 数据/服务组：`backup_service_export.dart` 108→49 行（新增 `backup_service_export_data.dart`，拆出各表快照/附件编码）；`semantic_index_service.dart` 147→70 行（新增 `semantic_index_service_math.dart`，拆出静态数学工具与顶层 `scanEmbeddingCandidates`，保留静态 API 转发）。

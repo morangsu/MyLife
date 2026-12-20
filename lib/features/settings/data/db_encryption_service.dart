@@ -11,6 +11,8 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 import '../../../core/database/database.dart';
 import '../../../core/database/sqlite_vector_loader.dart';
 
+part 'db_encryption_service_transitions.dart';
+
 /// App 启动入口：结算未完成切换并读取密钥（如有），以 SQLCipher 打开数据库。
 Future<AppDatabase> openAppDatabase({EncryptionKeyStore? keyStore, DbEncryptionService? service}) async {
   final svc = service ?? DbEncryptionService(keyStore ?? SecureEncryptionKeyStore());
@@ -142,56 +144,10 @@ class DbEncryptionService {
   }
 
   /// 第一步：生成加密副本并保存密钥（状态 plain → enabling）。重启 App 后生效。
-  Future<String> prepareEnable(AppDatabase db) async {
-    final s = await state();
-    if (s == stateEncrypted) throw StateError('本地加密已开启');
-    if (s != statePlain && s != stateDisabled) throw StateError('有未完成的切换，请先重启 App');
-    final dbPath = await _dbPath();
-    final tmp = '$dbPath.enc.tmp';
-    final tmpFile = File(tmp);
-    if (tmpFile.existsSync()) tmpFile.deleteSync();
-    final key = generateKey();
-    await db.customStatement("ATTACH DATABASE '${_q(tmp)}' AS encrypted KEY '${_q(key)}'");
-    try {
-      await db.customStatement("SELECT sqlcipher_export('encrypted')");
-      await db.customStatement('PRAGMA encrypted.user_version = ${db.schemaVersion}');
-      await db.customStatement('DETACH DATABASE encrypted');
-    } catch (_) {
-      try {
-        await db.customStatement('DETACH DATABASE encrypted');
-      } catch (_) {}
-      if (tmpFile.existsSync()) tmpFile.deleteSync();
-      rethrow;
-    }
-    await store.write(keyName, key);
-    await _writeState(stateEnabling);
-    return '已生成加密副本；请完全退出并重启 App 完成切换，之后数据库将以 SQLCipher 加密存储';
-  }
+  Future<String> prepareEnable(AppDatabase db) => DbEncryptionTransitions(this).prepareEnableImpl(db);
 
   /// 第一步：生成明文副本（状态 encrypted → disabling）。重启 App 后生效。
-  Future<String> prepareDisable(AppDatabase db) async {
-    final s = await state();
-    if (s == statePlain || s == stateDisabled) throw StateError('当前未开启本地加密');
-    if (s != stateEncrypted) throw StateError('有未完成的切换，请先重启 App');
-    final dbPath = await _dbPath();
-    final tmp = '$dbPath.plain.tmp';
-    final tmpFile = File(tmp);
-    if (tmpFile.existsSync()) tmpFile.deleteSync();
-    await db.customStatement("ATTACH DATABASE '${_q(tmp)}' AS plaintext KEY ''");
-    try {
-      await db.customStatement("SELECT sqlcipher_export('plaintext')");
-      await db.customStatement('PRAGMA plaintext.user_version = ${db.schemaVersion}');
-      await db.customStatement('DETACH DATABASE plaintext');
-    } catch (_) {
-      try {
-        await db.customStatement('DETACH DATABASE plaintext');
-      } catch (_) {}
-      if (tmpFile.existsSync()) tmpFile.deleteSync();
-      rethrow;
-    }
-    await _writeState(stateDisabling);
-    return '已生成未加密副本；请完全退出并重启 App 关闭加密（重启后密钥将被删除）';
-  }
+  Future<String> prepareDisable(AppDatabase db) => DbEncryptionTransitions(this).prepareDisableImpl(db);
 
   static void _deleteDbFamily(String dbPath) {
     for (final suffix in const ['', '-wal', '-shm', '-journal']) {
@@ -240,94 +196,10 @@ class DbEncryptionService {
     }
   }
 
-  Future<String?> _resolveKeyOnStartupLocked() async {
-    var s = await state();
-    if (s == stateDisabled) return null;
-    final dbPath = await _dbPath();
-    if (s == stateEncrypted) {
-      final key = await store.read(keyName);
-      if (key == null || key.isEmpty) throw StateError('加密状态缺少密钥，无法打开数据库');
-      return key;
-    }
-    if (s == stateEnabling) {
-      final tmp = File('$dbPath.enc.tmp');
-      final key = await store.read(keyName);
-      if (tmp.existsSync() && key != null && key.isNotEmpty) {
-        _deleteDbFamily(dbPath);
-        tmp.renameSync(dbPath);
-        await _writeState(stateEncrypted);
-        return key;
-      }
-      // 副本或密钥缺失：清理残留并从明文重试默认加密
-      await store.delete(keyName);
-      if (tmp.existsSync()) tmp.deleteSync();
-      await _writeState(statePlain);
-      s = statePlain;
-    }
-    if (s == stateDisabling) {
-      final tmp = File('$dbPath.plain.tmp');
-      if (tmp.existsSync()) {
-        _deleteDbFamily(dbPath);
-        tmp.renameSync(dbPath);
-      }
-      await store.delete(keyName);
-      await _writeState(stateDisabled);
-      return null;
-    }
-    if (s == statePlain) return _autoEnableDefault(dbPath);
-    return null;
-  }
+  Future<String?> _resolveKeyOnStartupLocked() => DbEncryptionTransitions(this).resolveKeyOnStartupLockedImpl();
 
   /// 默认开启 SQLCipher：新库直接生成密钥并创建加密库；已有明文库先导出加密副本再替换。
-  Future<String> _autoEnableDefault(String dbPath) async {
-    final dbFile = File(dbPath);
-    if (!dbFile.existsSync()) {
-      final key = generateKey();
-      await store.write(keyName, key);
-      await _writeState(stateEncrypted);
-      return key;
-    }
-    final header = _readHeader(dbFile);
-    if (!_isPlainSqliteHeader(header)) {
-      throw StateError('数据库状态为明文但文件头不是未加密 SQLite，已停止自动加密以避免数据损坏');
-    }
-    final tmp = File('$dbPath.enc.tmp');
-    if (tmp.existsSync()) tmp.deleteSync();
-    final key = generateKey();
-    sqlite3.Database? raw;
-    try {
-      raw = sqlite3.sqlite3.open(dbPath);
-      final uv = (raw.select('PRAGMA user_version').first.values.first as num?)?.toInt() ?? 0;
-      raw.execute("ATTACH DATABASE '" + _q(tmp.path) + "' AS encrypted KEY '" + _q(key) + "'");
-      try {
-        raw.execute("SELECT sqlcipher_export('encrypted')");
-        if (uv > 0) raw.execute('PRAGMA encrypted.user_version = $uv');
-        raw.execute('DETACH DATABASE encrypted');
-      } catch (_) {
-        try {
-          raw.execute('DETACH DATABASE encrypted');
-        } catch (_) {}
-        if (tmp.existsSync()) tmp.deleteSync();
-        rethrow;
-      }
-    } finally {
-      raw?.dispose();
-    }
-    if (!tmp.existsSync() || tmp.lengthSync() == 0) {
-      if (tmp.existsSync()) tmp.deleteSync();
-      throw StateError('自动加密迁移失败：未生成加密副本');
-    }
-    if (_isPlainSqliteHeader(_readHeader(tmp))) {
-      tmp.deleteSync();
-      throw StateError('自动加密迁移失败：加密副本仍是明文头');
-    }
-    await store.write(keyName, key);
-    await _writeState(stateEnabling);
-    _deleteDbFamily(dbPath);
-    tmp.renameSync(dbPath);
-    await _writeState(stateEncrypted);
-    return key;
-  }
+  Future<String> _autoEnableDefault(String dbPath) => DbEncryptionTransitions(this).autoEnableDefaultImpl(dbPath);
 
   static List<int> _readHeader(File file) {
     final raf = file.openSync();

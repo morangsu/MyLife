@@ -20,6 +20,7 @@ part 'cloud_sync_key_actions.dart';
 part 'cloud_sync_restore_actions.dart';
 part 'cloud_sync_page_actions.dart';
 part 'cloud_sync_page_sections.dart';
+part 'cloud_sync_page_sections_body.dart';
 
 /// S-05 云同步：WebDAV / GitHub / Gitee。
 /// 同步加密材料改为应用生成的 256-bit 高熵随机密钥（只存系统安全存储），

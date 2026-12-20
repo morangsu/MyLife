@@ -14,6 +14,7 @@ import '../../subscription/data/subscription_repository.dart';
 import '../data/ledger_repository.dart';
 part 'ledger_page_actions.dart';
 part 'ledger_page_sections.dart';
+part 'ledger_page_transaction_list.dart';
 
 class _LedgerOverview {
   final LedgerSummary summary;

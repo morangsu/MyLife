@@ -14,6 +14,7 @@ import '../domain/sync_models.dart';
 part 'sync_media_service_helpers.dart';
 part 'sync_media_service_cleanup.dart';
 part 'sync_media_service_sync.dart';
+part 'sync_media_service_sync_phases.dart';
 
 class MediaSyncReport {
   final int uploadedEntries;
