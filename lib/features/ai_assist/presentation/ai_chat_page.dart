@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
 import '../data/ai_chat_history.dart';
@@ -167,7 +168,7 @@ class _AiChatPageState extends State<AiChatPage> {
           return;
         } else if (ev is AiChatStreamCancelled) {
           final partial = (ev.partialText.isNotEmpty ? ev.partialText : _streamingText).trim();
-          final content = partial.isEmpty ? '已取消生成。' : '$partial\n\n（已取消生成）';
+          final content = partial.isEmpty ? AppStrings.of(context).tr('已取消生成。') : '$partial\n\n（已取消生成）';
           setState(() {
             _entries.add(_ChatEntry(fromUser: false, text: content, fallback: true));
             _sending = false;
@@ -183,7 +184,7 @@ class _AiChatPageState extends State<AiChatPage> {
       if (!mounted) return;
       if (_sending) {
         setState(() {
-          _entries.add(const _ChatEntry(fromUser: false, text: 'AI 未返回完整结果，请重试。', fallback: true));
+          _entries.add(_ChatEntry(fromUser: false, text: AppStrings.of(context).tr('AI 未返回完整结果，请重试。'), fallback: true));
           _sending = false;
           _cancelling = false;
           _cancelToken = null;
@@ -196,8 +197,8 @@ class _AiChatPageState extends State<AiChatPage> {
       final partial = _streamingText.trim();
       final cancelled = token.isCancelled;
       final msg = cancelled
-          ? (partial.isEmpty ? '已取消生成。' : '$partial\n\n（已取消生成）')
-          : 'AI 调用失败：$e';
+          ? (partial.isEmpty ? AppStrings.of(context).tr('已取消生成。') : '$partial\n\n（已取消生成）')
+          : '${AppStrings.of(context).tr('AI 调用失败：')}$e';
       setState(() {
         _entries.add(_ChatEntry(fromUser: false, text: msg, fallback: true));
         _sending = false;
@@ -290,12 +291,12 @@ class _AiChatPageState extends State<AiChatPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('内容已被修改'),
+          title: Text(AppStrings.of(context).tr('内容已被修改')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('该内容在 AI 写入后已被修改，可选部分回滚或放弃。', style: TextStyle(fontSize: 12)),
+              Text(AppStrings.of(context).tr('该内容在 AI 写入后已被修改，可选部分回滚或放弃。'), style: TextStyle(fontSize: 12)),
               const SizedBox(height: 8),
               for (final f in restorable)
                 CheckboxListTile(
@@ -308,8 +309,8 @@ class _AiChatPageState extends State<AiChatPage> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, null), child: const Text('放弃')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, chosen.toList()), child: const Text('部分回滚')),
+            TextButton(onPressed: () => Navigator.pop(ctx, null), child: Text(AppStrings.of(context).tr('放弃'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, chosen.toList()), child: Text(AppStrings.of(context).tr('部分回滚'))),
           ],
         ),
       ),
@@ -329,12 +330,12 @@ class _AiChatPageState extends State<AiChatPage> {
         child: Column(
           children: [
             PageHeader(
-              title: 'AI 助手',
-              subtitle: '云端 AI · 工具白名单 · 可撤销',
+              title: AppStrings.of(context).tr('AI 助手'),
+              subtitle: AppStrings.of(context).tr('云端 AI · 工具白名单 · 可撤销'),
               showBack: true,
               actions: [
-                IconButton(onPressed: () => context.push('/ai/audit'), icon: const Icon(Icons.history), tooltip: 'AI 审计日志'),
-                IconButton(onPressed: () => context.push('/ai/settings'), icon: const Icon(Icons.settings_outlined), tooltip: 'AI 设置'),
+                IconButton(onPressed: () => context.push('/ai/audit'), icon: const Icon(Icons.history), tooltip: AppStrings.of(context).tr('AI 审计日志')),
+                IconButton(onPressed: () => context.push('/ai/settings'), icon: const Icon(Icons.settings_outlined), tooltip: AppStrings.of(context).tr('AI 设置')),
               ],
             ),
             Expanded(
@@ -346,14 +347,14 @@ class _AiChatPageState extends State<AiChatPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('我可以帮你', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.colors.text)),
+                              Text(AppStrings.of(context).tr('我可以帮你'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.colors.text)),
                               const SizedBox(height: 8),
-                              Text('· 记账：说“午饭 30”，生成一笔 AI 支出（可即时撤销）', style: TextStyle(fontSize: 13, height: 1.8, color: t.colors.text2)),
-                              Text('· 写日记草稿：当天已有日记时追加合并，不重复新建', style: TextStyle(fontSize: 13, height: 1.8, color: t.colors.text2)),
-                              Text('· 看待办、改待办截止日、设预算上限', style: TextStyle(fontSize: 13, height: 1.8, color: t.colors.text2)),
-                              Text('· 检索/整理你本地的账目、待办、日记片段', style: TextStyle(fontSize: 13, height: 1.8, color: t.colors.text2)),
+                              Text(AppStrings.of(context).tr('· 记账：说“午饭 30”，生成一笔 AI 支出（可即时撤销）'), style: TextStyle(fontSize: 13, height: 1.8, color: t.colors.text2)),
+                              Text(AppStrings.of(context).tr('· 写日记草稿：当天已有日记时追加合并，不重复新建'), style: TextStyle(fontSize: 13, height: 1.8, color: t.colors.text2)),
+                              Text(AppStrings.of(context).tr('· 看待办、改待办截止日、设预算上限'), style: TextStyle(fontSize: 13, height: 1.8, color: t.colors.text2)),
+                              Text(AppStrings.of(context).tr('· 检索/整理你本地的账目、待办、日记片段'), style: TextStyle(fontSize: 13, height: 1.8, color: t.colors.text2)),
                               const SizedBox(height: 10),
-                              Text('账号、登录、密钥、授权开关与删除等操作不会由 AI 执行，请你自己在界面完成。', style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.accentStrong)),
+                              Text(AppStrings.of(context).tr('账号、登录、密钥、授权开关与删除等操作不会由 AI 执行，请你自己在界面完成。'), style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.accentStrong)),
                             ],
                           ),
                         ),
@@ -374,7 +375,7 @@ class _AiChatPageState extends State<AiChatPage> {
                               children: [
                                 const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                                 const SizedBox(width: 10),
-                                Text(_cancelling ? '正在取消…' : 'AI 正在思考…', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                Text(_cancelling ? AppStrings.of(context).tr('正在取消…') : AppStrings.of(context).tr('AI 正在思考…'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               ],
                             ),
                           );
@@ -390,7 +391,7 @@ class _AiChatPageState extends State<AiChatPage> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final q in const ['午饭 30', '本月餐饮花了多少', '写今天的日记', '整理账目'])
+                  for (final q in [AppStrings.of(context).tr('午饭 30'), AppStrings.of(context).tr('本月餐饮花了多少'), AppStrings.of(context).tr('写今天的日记'), AppStrings.of(context).tr('整理账目')])
                     PaperPill(label: q, onTap: _sending ? null : () => _send(q)),
                 ],
               ),
@@ -404,14 +405,14 @@ class _AiChatPageState extends State<AiChatPage> {
                       controller: _ctrl,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(hintText: '和 AI 说点什么…（如：午饭 30）'),
+                      decoration: InputDecoration(hintText: AppStrings.of(context).tr('和 AI 说点什么…（如：午饭 30）')),
                     ),
                   ),
                   const SizedBox(width: 8),
                   if (_sending)
-                    OutlinedButton(onPressed: _cancelling ? null : _cancel, child: Text(_cancelling ? '取消中…' : '取消请求'))
+                    OutlinedButton(onPressed: _cancelling ? null : _cancel, child: Text(_cancelling ? AppStrings.of(context).tr('取消中…') : AppStrings.of(context).tr('取消请求')))
                   else
-                    FilledButton(onPressed: () => _send(), child: const Text('发送')),
+                    FilledButton(onPressed: () => _send(), child: Text(AppStrings.of(context).tr('发送'))),
                 ],
               ),
             ),
@@ -451,7 +452,7 @@ class _AiChatPageState extends State<AiChatPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(e.text.isEmpty ? '（无回复文本）' : e.text, style: TextStyle(fontSize: 13, height: 1.7, color: t.colors.text)),
+              Text(e.text.isEmpty ? AppStrings.of(context).tr('（无回复文本）') : e.text, style: TextStyle(fontSize: 13, height: 1.7, color: t.colors.text)),
               if (e.usage != null) ...[
                 const SizedBox(height: 4),
                 Text(
@@ -482,7 +483,7 @@ class _AiChatPageState extends State<AiChatPage> {
                                 _persist();
                               }
                             },
-                            child: const Text('取消', style: TextStyle(fontSize: 12)),
+                            child: Text(AppStrings.of(context).tr('取消'), style: const TextStyle(fontSize: 12)),
                           ),
                           const SizedBox(width: 4),
                           FilledButton(
@@ -491,7 +492,7 @@ class _AiChatPageState extends State<AiChatPage> {
                               if (idx >= 0) _confirmPending(idx);
                             },
                             style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
-                            child: const Text('确认执行', style: TextStyle(fontSize: 12)),
+                            child: Text(AppStrings.of(context).tr('确认执行'), style: const TextStyle(fontSize: 12)),
                           ),
                         ],
                       ),
@@ -513,13 +514,13 @@ class _AiChatPageState extends State<AiChatPage> {
                         Icon(e.actions[ai].ok ? Icons.check_circle_outline : Icons.error_outline, size: 16, color: e.actions[ai].ok ? t.colors.success : t.colors.danger),
                         const SizedBox(width: 6),
                         Expanded(
-                          child: Text(e.actions[ai].message + (e.actions[ai].undone ? '（已撤销）' : ''), style: TextStyle(fontSize: 12, color: e.actions[ai].ok ? t.colors.text2 : t.colors.danger)),
+                          child: Text(e.actions[ai].message + (e.actions[ai].undone ? AppStrings.of(context).tr('（已撤销）') : ''), style: TextStyle(fontSize: 12, color: e.actions[ai].ok ? t.colors.text2 : t.colors.danger)),
                         ),
                         if (e.actions[ai].ok && e.actions[ai].auditId != null && !e.actions[ai].undone)
                           TextButton(
                             onPressed: entryIndex >= 0 ? () => _undo(entryIndex, ai) : null,
                             style: TextButton.styleFrom(minimumSize: const Size(0, 28), padding: const EdgeInsets.symmetric(horizontal: 6)),
-                            child: const Text('撤销', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                            child: Text(AppStrings.of(context).tr('撤销'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           ),
                       ],
                     ),
