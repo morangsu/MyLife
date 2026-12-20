@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
 
@@ -39,15 +40,15 @@ class _BackupPageState extends State<BackupPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('导出备份'),
+          title: Text(AppStrings.of(context).tr('导出备份')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('此备份含敏感数据。默认设置至少 12 位密码并用 AES-256-GCM + Argon2id（t=3 · 64 MiB · p=4）加密为 .backup；只有明确勾选下方选项才会导出明文 zip。'),
+                Text(AppStrings.of(context).tr('此备份含敏感数据。默认设置至少 12 位密码并用 AES-256-GCM + Argon2id（t=3 · 64 MiB · p=4）加密为 .backup；只有明确勾选下方选项才会导出明文 zip。')),
                 const SizedBox(height: 12),
-                TextField(controller: pwdCtrl, obscureText: true, decoration: const InputDecoration(labelText: '密码（至少 12 位，建议口令短语）')),
+                TextField(controller: pwdCtrl, obscureText: true, decoration: InputDecoration(labelText: AppStrings.of(context).tr('密码（至少 12 位，建议口令短语）'))),
                 const SizedBox(height: 6),
                 CheckboxListTile(
                   value: allowPlain,
@@ -57,28 +58,28 @@ class _BackupPageState extends State<BackupPage> {
                   }),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  title: const Text('仍要导出明文 zip（不推荐）', style: TextStyle(fontSize: 12)),
+                  title: Text(AppStrings.of(context).tr('仍要导出明文 zip（不推荐）'), style: const TextStyle(fontSize: 12)),
                 ),
                 if (error != null) Text(error!, style: TextStyle(fontSize: 12, color: PaperTheme.of(ctx).colors.danger)),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppStrings.of(context).tr('取消'))),
             FilledButton(
               onPressed: () {
                 final pwd = pwdCtrl.text;
                 if (pwd.isEmpty && !allowPlain) {
-                  setDialogState(() => error = '请设置至少 12 位密码，或明确勾选导出明文 zip');
+                  setDialogState(() => error = AppStrings.of(context).tr('请设置至少 12 位密码，或明确勾选导出明文 zip'));
                   return;
                 }
                 if (pwd.isNotEmpty && pwd.length < 12) {
-                  setDialogState(() => error = '密码至少 12 位');
+                  setDialogState(() => error = AppStrings.of(context).tr('密码至少 12 位'));
                   return;
                 }
                 Navigator.pop(ctx, (password: pwd.isEmpty ? null : pwd));
               },
-              child: const Text('确认导出'),
+              child: Text(AppStrings.of(context).tr('确认导出')),
             ),
           ],
         ),
@@ -94,12 +95,12 @@ class _BackupPageState extends State<BackupPage> {
           _busy = false;
           _files = s.backup.listBackups();
         });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('已导出：${file.path}')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppStrings.of(context).tr('已导出：')}${file.path}')));
       }
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('导出失败：$e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppStrings.of(context).tr('导出失败：')}$e')));
       }
     }
   }
@@ -111,28 +112,28 @@ class _BackupPageState extends State<BackupPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(merge ? '合并恢复备份？' : '恢复备份？'),
+        title: Text(merge ? AppStrings.of(context).tr('合并恢复备份？') : AppStrings.of(context).tr('恢复备份？')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(merge
-                  ? '将把备份内容并入当前数据（按自然键跳过重复、不删除现有数据；日记同日期跳过）。\n\n${file.uri.pathSegments.last}'
-                  : '将用备份内容替换当前全部数据（同一事务，失败整体回滚）。\n\n${file.uri.pathSegments.last}'),
+                  ? '${AppStrings.of(context).tr('将把备份内容并入当前数据（按自然键跳过重复、不删除现有数据；日记同日期跳过）。')}\n\n${file.uri.pathSegments.last}'
+                  : '${AppStrings.of(context).tr('将用备份内容替换当前全部数据（同一事务，失败整体回滚）。')}\n\n${file.uri.pathSegments.last}'),
               if (encrypted) ...[
                 const SizedBox(height: 10),
-                TextField(controller: pwdCtrl, obscureText: true, decoration: const InputDecoration(labelText: '备份密码')),
+                TextField(controller: pwdCtrl, obscureText: true, decoration: InputDecoration(labelText: AppStrings.of(context).tr('备份密码'))),
               ],
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: merge ? null : PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(merge ? '确认合并' : '确认恢复'),
+            child: Text(merge ? AppStrings.of(context).tr('确认合并') : AppStrings.of(context).tr('确认恢复')),
           ),
         ],
       ),
@@ -150,9 +151,9 @@ class _BackupPageState extends State<BackupPage> {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('合并完成'),
+            title: Text(AppStrings.of(context).tr('合并完成')),
             content: SingleChildScrollView(child: SelectableText(report, style: const TextStyle(fontSize: 12))),
-            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('好的'))],
+            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(AppStrings.of(context).tr('好的')))],
           ),
         );
       } else {
@@ -161,7 +162,7 @@ class _BackupPageState extends State<BackupPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${merge ? '合并' : '恢复'}失败：$e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${merge ? AppStrings.of(context).tr('合并') : AppStrings.of(context).tr('恢复')}失败：$e')));
       }
     }
   }
@@ -174,7 +175,7 @@ class _BackupPageState extends State<BackupPage> {
       body: SafeArea(
         child: Column(
           children: [
-            const PageHeader(title: '数据与备份', subtitle: '本地加密备份 · 可恢复', showBack: true),
+            PageHeader(title: AppStrings.of(context).tr('数据与备份'), subtitle: AppStrings.of(context).tr('本地加密备份 · 可恢复'), showBack: true),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
@@ -183,13 +184,13 @@ class _BackupPageState extends State<BackupPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('导出备份', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                        Text(AppStrings.of(context).tr('导出备份'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                         const SizedBox(height: 4),
-                        Text('默认加密为 .backup（AES-256-GCM + Argon2id t=3/m=64MiB/p=4，至少 12 位口令，兼容旧 PBKDF2 备份解密）；明文 zip 需明确勾选。', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                        Text(AppStrings.of(context).tr('默认加密为 .backup（AES-256-GCM + Argon2id t=3/m=64MiB/p=4，至少 12 位口令，兼容旧 PBKDF2 备份解密）；明文 zip 需明确勾选。'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                         const SizedBox(height: 10),
                         FilledButton(
                           onPressed: _busy ? null : _export,
-                          child: Text(_busy ? '处理中…' : '导出备份'),
+                          child: Text(_busy ? AppStrings.of(context).tr('处理中…') : AppStrings.of(context).tr('导出备份')),
                         ),
                       ],
                     ),
@@ -199,9 +200,9 @@ class _BackupPageState extends State<BackupPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('恢复备份', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                        Text(AppStrings.of(context).tr('恢复备份'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                         const SizedBox(height: 4),
-                        Text('读取 schema_version（当前 v2，兼容 v1）→ 两阶段 ID 重映射（关联列先置 NULL 插入 → 建映射 → 第二遍回填）→ 同一事务；另有「合并」不覆盖现有数据。', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                        Text(AppStrings.of(context).tr('读取 schema_version（当前 v2，兼容 v1）→ 两阶段 ID 重映射（关联列先置 NULL 插入 → 建映射 → 第二遍回填）→ 同一事务；另有「合并」不覆盖现有数据。'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                         const SizedBox(height: 10),
                         FutureBuilder<List<File>>(
                           future: _files,
@@ -211,7 +212,7 @@ class _BackupPageState extends State<BackupPage> {
                             }
                             final files = snap.data!;
                             if (files.isEmpty) {
-                              return Text('暂无备份文件', style: TextStyle(fontSize: 12, color: t.colors.hint));
+                              return Text(AppStrings.of(context).tr('暂无备份文件'), style: TextStyle(fontSize: 12, color: t.colors.hint));
                             }
                             return Column(
                               children: [
@@ -227,11 +228,11 @@ class _BackupPageState extends State<BackupPage> {
                                         ),
                                         TextButton(
                                           onPressed: _busy ? null : () => _restore(f, merge: true),
-                                          child: const Text('合并', style: TextStyle(fontSize: 12)),
+                                          child: Text(AppStrings.of(context).tr('合并'), style: const TextStyle(fontSize: 12)),
                                         ),
                                         TextButton(
                                           onPressed: _busy ? null : () => _restore(f),
-                                          child: const Text('恢复', style: TextStyle(fontSize: 12)),
+                                          child: Text(AppStrings.of(context).tr('恢复'), style: const TextStyle(fontSize: 12)),
                                         ),
                                       ],
                                     ),
