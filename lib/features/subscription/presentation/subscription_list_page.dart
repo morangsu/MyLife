@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/money/money.dart';
 import '../../../core/database/app_settings_service.dart';
@@ -61,24 +62,24 @@ class _SubscriptionListPageState extends State<SubscriptionListPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlg) => AlertDialog(
-          title: const Text('订阅提醒提前天数'),
+          title: Text(AppStrings.of(context).tr('订阅提醒提前天数')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('在下次扣费日前多少天提醒（当天 9:00）', style: TextStyle(fontSize: 12)),
+              Text(AppStrings.of(context).tr('在下次扣费日前多少天提醒（当天 9:00）'), style: TextStyle(fontSize: 12)),
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final d in choices)
-                  ChoiceChip(label: Text(d == 0 ? '当天' : '$d 天'), selected: selected == d, onSelected: (_) => setDlg(() => selected = d)),
+                  ChoiceChip(label: Text(d == 0 ? AppStrings.of(context).tr('当天') : '$d ${AppStrings.of(context).tr('天')}'), selected: selected == d, onSelected: (_) => setDlg(() => selected = d)),
               ]),
               const SizedBox(height: 10),
               Text('当前：${selected == 0 ? '扣费当天' : '提前 $selected 天'}（可选 0–60）', style: const TextStyle(fontSize: 12)),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, selected), child: const Text('保存')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppStrings.of(context).tr('取消'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, selected), child: Text(AppStrings.of(context).tr('保存'))),
           ],
         ),
       ),
@@ -115,11 +116,11 @@ class _SubscriptionListPageState extends State<SubscriptionListPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('确认续费'),
+        title: Text(AppStrings.of(context).tr('确认续费')),
         content: Text('确认后会生成一条新的支出流水（${Money.cents(v.amountCents).format(symbol: true)}），并把下次扣费日推进到 ${localDate(next)}。\n\n到期仅提醒，不会自动扣账。'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('确认续费')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('确认续费'))),
         ],
       ),
     );
@@ -140,14 +141,14 @@ class _SubscriptionListPageState extends State<SubscriptionListPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('取消订阅？'),
-        content: const Text('取消后不再提醒续费，历史支出流水保留。'),
+        title: Text(AppStrings.of(context).tr('取消订阅？')),
+        content: Text(AppStrings.of(context).tr('取消后不再提醒续费，历史支出流水保留。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('保留')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('保留'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('确认取消'),
+            child: Text(AppStrings.of(context).tr('确认取消')),
           ),
         ],
       ),
@@ -165,7 +166,7 @@ class _SubscriptionListPageState extends State<SubscriptionListPage> {
       backgroundColor: t.colors.bg,
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/subscriptions/new'),
-        tooltip: '新增订阅',
+        tooltip: AppStrings.of(context).tr('新增订阅'),
         child: const Icon(Icons.add),
       ),
       body: SafeArea(
@@ -173,10 +174,10 @@ class _SubscriptionListPageState extends State<SubscriptionListPage> {
         child: Column(
           children: [
             PageHeader(
-              title: '订阅',
+              title: AppStrings.of(context).tr('订阅'),
               subtitle: '到期仅提醒，绝不自动记账 · 提前 $_remindDays 天',
               actions: [
-                TextButton(onPressed: _editRemindDays, child: const Text('提醒设置', style: TextStyle(fontSize: 12))),
+                TextButton(onPressed: _editRemindDays, child: Text(AppStrings.of(context).tr('提醒设置'), style: const TextStyle(fontSize: 12))),
               ],
             ),
             Expanded(
@@ -189,12 +190,12 @@ class _SubscriptionListPageState extends State<SubscriptionListPage> {
                   final list = snap.data!;
                   if (list.isEmpty) {
                     return EmptyState(
-                      title: '还没有订阅',
-                      hint: '登记订阅后，到期当天会提醒你确认续费（不会自动生成账目）',
+                      title: AppStrings.of(context).tr('还没有订阅'),
+                      hint: AppStrings.of(context).tr('登记订阅后，到期当天会提醒你确认续费（不会自动生成账目）'),
                       icon: Icons.autorenew,
                       action: FilledButton(
                         onPressed: () => context.push('/subscriptions/new'),
-                        child: const Text('新增订阅'),
+                        child: Text(AppStrings.of(context).tr('新增订阅')),
                       ),
                     );
                   }
@@ -232,13 +233,13 @@ class _SubscriptionListPageState extends State<SubscriptionListPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('订阅概览', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+          Text(AppStrings.of(context).tr('订阅概览'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: _statItem(t, '活跃订阅', '${stats.activeCount} 项')),
-              Expanded(child: _statItem(t, '月均成本', Money.cents(stats.monthlyCents).format(symbol: true))),
-              Expanded(child: _statItem(t, '年化成本', Money.cents(stats.yearlyCents).format(symbol: true))),
+              Expanded(child: _statItem(t, AppStrings.of(context).tr('活跃订阅'), '${stats.activeCount} 项')),
+              Expanded(child: _statItem(t, AppStrings.of(context).tr('月均成本'), Money.cents(stats.monthlyCents).format(symbol: true))),
+              Expanded(child: _statItem(t, AppStrings.of(context).tr('年化成本'), Money.cents(stats.yearlyCents).format(symbol: true))),
             ],
           ),
           if (dueText != null)
@@ -277,8 +278,8 @@ class _SubscriptionListPageState extends State<SubscriptionListPage> {
                                     Expanded(
                                       child: Text(v.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.colors.text)),
                                     ),
-                                    if (!active) const PaperBadge(label: '已取消'),
-                                    if (active && v.autoRenew) const PaperBadge(label: '自动续费标记', kind: BadgeKind.accent),
+                                    if (!active) PaperBadge(label: AppStrings.of(context).tr('已取消')),
+                                    if (active && v.autoRenew) PaperBadge(label: AppStrings.of(context).tr('自动续费标记'), kind: BadgeKind.accent),
                                   ],
                                 ),
                                 const SizedBox(height: 4),
@@ -303,19 +304,19 @@ class _SubscriptionListPageState extends State<SubscriptionListPage> {
                                   children: [
                                     TextButton(
                                       onPressed: () => context.push('/ledger/${v.transactionId}'),
-                                      child: const Text('查看流水', style: TextStyle(fontSize: 12)),
+                                      child: Text(AppStrings.of(context).tr('查看流水'), style: const TextStyle(fontSize: 12)),
                                     ),
                                     const Spacer(),
                                     if (active) ...[
                                       TextButton(
                                         onPressed: () => _cancel(v),
                                         style: TextButton.styleFrom(foregroundColor: t.colors.danger),
-                                        child: const Text('取消订阅', style: TextStyle(fontSize: 12)),
+                                        child: Text(AppStrings.of(context).tr('取消订阅'), style: const TextStyle(fontSize: 12)),
                                       ),
                                       FilledButton(
                                         onPressed: () => _renew(v),
                                         style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
-                                        child: const Text('确认续费', style: TextStyle(fontSize: 12)),
+                                        child: Text(AppStrings.of(context).tr('确认续费'), style: const TextStyle(fontSize: 12)),
                                       ),
                                     ],
                                   ],
