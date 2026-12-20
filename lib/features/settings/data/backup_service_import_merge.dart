@@ -69,87 +69,8 @@ extension BackupImportMergeOps on BackupService {
       await importCategoriesAndCardsPhase(db, rows, catMap, cardMap);
 
 
-      // transactions（关联列置 NULL）
-      for (final j in rows('transactions')) {
-        final oldCat = j['categoryId'] as int?;
-        final id = await db.into(db.transactions).insert(TransactionsCompanion.insert(
-              kind: j['kind'] as String,
-              subtype: Value(j['subtype'] as String? ?? 'plain'),
-              amountCents: j['amountCents'] as int,
-              currency: Value(j['currency'] as String? ?? 'CNY'),
-              categoryId: Value(oldCat != null ? catMap[oldCat] : null),
-              tagsJson: Value(j['tagsJson'] as String? ?? '[]'),
-              note: Value(j['note'] as String?),
-              occurredAt: j['occurredAt'] as int,
-              localDate: j['localDate'] as String,
-              source: Value(j['source'] as String? ?? 'manual'),
-              aiGenerated: Value(j['aiGenerated'] as bool? ?? false),
-              deletedAt: Value(j['deletedAt'] as int?),
-              createdAt: j['createdAt'] as int,
-              updatedAt: j['updatedAt'] as int,
-            ));
-        txnMap[j['id'] as int] = id;
-      }
+      await importTransactionsAndExtrasPhase(db, rows, catMap, txnMap);
 
-      // 附属表
-      for (final j in rows('repayable_items')) {
-        final txn = txnMap[j['transactionId'] as int];
-        if (txn == null) continue;
-        await db.into(db.repayableItems).insert(RepayableItemsCompanion.insert(
-              transactionId: Value(txn),
-              amortizeMode: j['amortizeMode'] as String,
-              expectedUses: Value(j['expectedUses'] as int?),
-              expectedMonths: Value(j['expectedMonths'] as int?),
-              startDate: j['startDate'] as String,
-              status: Value(j['status'] as String? ?? 'active'),
-            ));
-      }
-      for (final j in rows('usage_logs')) {
-        final txn = txnMap[j['transactionId'] as int];
-        if (txn == null) continue;
-        await db.into(db.usageLogs).insert(UsageLogsCompanion.insert(
-              transactionId: txn,
-              usedAt: j['usedAt'] as int,
-              note: Value(j['note'] as String?),
-            ));
-      }
-      for (final j in rows('subscriptions')) {
-        final txn = txnMap[j['transactionId'] as int];
-        if (txn == null) continue;
-        await db.into(db.subscriptions).insert(SubscriptionsCompanion.insert(
-              transactionId: Value(txn),
-              billingCycle: j['billingCycle'] as String,
-              nextBillingAt: Value(j['nextBillingAt'] as int?),
-              autoRenew: Value(j['autoRenew'] as bool? ?? true),
-              remindSentAt: Value(j['remindSentAt'] as int?),
-              status: Value(j['status'] as String? ?? 'active'),
-            ));
-      }
-      for (final j in rows('insurances')) {
-        final txn = txnMap[j['transactionId'] as int];
-        if (txn == null) continue;
-        await db.into(db.insurances).insert(InsurancesCompanion.insert(
-              transactionId: Value(txn),
-              policyNo: Value(j['policyNo'] as String?),
-              insurer: Value(j['insurer'] as String?),
-              coverageAmountCents: Value(j['coverageAmountCents'] as int?),
-              coverageStart: Value(j['coverageStart'] as String?),
-              coverageEnd: Value(j['coverageEnd'] as String?),
-            ));
-      }
-      for (final j in rows('invoices')) {
-        final txn = txnMap[j['transactionId'] as int];
-        if (txn == null) continue;
-        await db.into(db.invoices).insert(InvoicesCompanion.insert(
-              transactionId: Value(txn),
-              invoiceNo: Value(j['invoiceNo'] as String?),
-              seller: Value(j['seller'] as String?),
-              buyer: Value(j['buyer'] as String?),
-              taxAmountCents: Value(j['taxAmountCents'] as int?),
-              imagePath: Value(j['imagePath'] as String?),
-              imageSha256: Value(j['imageSha256'] as String?),
-            ));
-      }
 
       // 重要附件（文件明文随加密备份打包，恢复时用本机设备密钥重新加密落盘）
       await importAttachmentsPhase(db, attachments, rows, decoded, txnMap);
