@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../app/perf_frames.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/money/money.dart';
@@ -212,28 +213,28 @@ class _TimelinePageState extends State<TimelinePage> {
         child: Column(
           children: [
             PageHeader(
-              title: '时间轴',
+              title: AppStrings.of(context).tr('时间轴'),
               subtitle: localDate(s.clock.now()),
               actions: [
                 IconButton(
                   onPressed: () => context.push('/health'),
                   icon: const Icon(Icons.monitor_heart_outlined),
-                  tooltip: '健康',
+                  tooltip: AppStrings.of(context).tr('健康'),
                 ),
                 IconButton(
                   onPressed: () => context.push('/reminders'),
                   icon: const Icon(Icons.notifications_none),
-                  tooltip: '提醒',
+                  tooltip: AppStrings.of(context).tr('提醒'),
                 ),
                 IconButton(
                   onPressed: () => context.push('/search'),
                   icon: const Icon(Icons.search),
-                  tooltip: '搜索',
+                  tooltip: AppStrings.of(context).tr('搜索'),
                 ),
                 IconButton(
                   onPressed: () => context.push('/settings'),
                   icon: const Icon(Icons.settings_outlined),
-                  tooltip: '设置',
+                  tooltip: AppStrings.of(context).tr('设置'),
                 ),
               ],
             ),
@@ -258,20 +259,20 @@ class _TimelinePageState extends State<TimelinePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('时间轴加载失败', style: TextStyle(fontSize: 14, color: t.colors.danger)),
+              Text(AppStrings.of(context).tr('时间轴加载失败'), style: TextStyle(fontSize: 14, color: t.colors.danger)),
               const SizedBox(height: 10),
-              OutlinedButton(onPressed: _retry, child: const Text('重试')),
+              OutlinedButton(onPressed: _retry, child: Text(AppStrings.of(context).tr('重试'))),
             ],
           ),
         );
       }
       return EmptyState(
-        title: '今天还没有记录',
-        hint: '记一笔账、加一条待办或写一篇日记，都会出现在这里',
+        title: AppStrings.of(context).tr('今天还没有记录'),
+        hint: AppStrings.of(context).tr('记一笔账、加一条待办或写一篇日记，都会出现在这里'),
         icon: Icons.timeline,
         action: FilledButton(
           onPressed: () => context.push('/ledger/new'),
-          child: const Text('记一笔'),
+          child: Text(AppStrings.of(context).tr('记一笔')),
         ),
       );
     }
@@ -295,7 +296,7 @@ class _TimelinePageState extends State<TimelinePage> {
                 runSpacing: 8,
                 children: [
                   PaperPill(
-                    label: '全部',
+                    label: AppStrings.of(context).tr('全部'),
                     selected: _tag == null,
                     onTap: () => _selectTag(null),
                   ),
@@ -317,8 +318,8 @@ class _TimelinePageState extends State<TimelinePage> {
             return Padding(
               padding: const EdgeInsets.only(top: 40),
               child: EmptyState(
-                title: _hasMore ? '已加载范围内没有该标签的记录' : '没有该标签的记录',
-                hint: _hasMore ? '点击下方「加载更早记录」继续查找' : null,
+                title: _hasMore ? AppStrings.of(context).tr('已加载范围内没有该标签的记录') : AppStrings.of(context).tr('没有该标签的记录'),
+                hint: _hasMore ? AppStrings.of(context).tr('点击下方「加载更早记录」继续查找') : null,
                 icon: Icons.sell_outlined,
               ),
             );
@@ -367,7 +368,7 @@ class _TimelinePageState extends State<TimelinePage> {
                 : TextButton.icon(
                     onPressed: () => unawaited(_loadOlder()),
                     icon: const Icon(Icons.expand_more),
-                    label: const Text('加载更早记录'),
+                    label: Text(AppStrings.of(context).tr('加载更早记录')),
                   ),
           ),
         );

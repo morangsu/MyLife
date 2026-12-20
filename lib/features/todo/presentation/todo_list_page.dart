@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/tags/tag_service.dart';
@@ -68,9 +69,9 @@ class _TodoListPageState extends State<TodoListPage> {
     s.notifyChanged();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: const Text('已归档到回收站'),
+        content: Text(AppStrings.of(context).tr('已归档到回收站')),
         action: SnackBarAction(
-          label: '撤销',
+          label: AppStrings.of(context).tr('撤销'),
           onPressed: () async {
             await s.todo.restore(todo.id);
             s.notifyChanged();
@@ -92,7 +93,7 @@ class _TodoListPageState extends State<TodoListPage> {
         padding: const EdgeInsets.only(bottom: 84),
         child: FloatingActionButton(
           onPressed: () => context.push('/todo/new'),
-          tooltip: '新建待办',
+          tooltip: AppStrings.of(context).tr('新建待办'),
           child: const Icon(Icons.add),
         ),
       ),
@@ -100,16 +101,16 @@ class _TodoListPageState extends State<TodoListPage> {
         bottom: false,
         child: Column(
           children: [
-            const PageHeader(title: '待办'),
+            PageHeader(title: AppStrings.of(context).tr('待办')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  PaperPill(label: '未完成', selected: _tab == 'open', onTap: () => setState(() => _tab = 'open')),
-                  PaperPill(label: '已完成', selected: _tab == 'done', onTap: () => setState(() => _tab = 'done')),
-                  PaperPill(label: '已归档', selected: _tab == 'archived', onTap: () => setState(() => _tab = 'archived')),
+                  PaperPill(label: AppStrings.of(context).tr('未完成'), selected: _tab == 'open', onTap: () => setState(() => _tab = 'open')),
+                  PaperPill(label: AppStrings.of(context).tr('已完成'), selected: _tab == 'done', onTap: () => setState(() => _tab = 'done')),
+                  PaperPill(label: AppStrings.of(context).tr('已归档'), selected: _tab == 'archived', onTap: () => setState(() => _tab = 'archived')),
                 ],
               ),
             ),
@@ -126,11 +127,11 @@ class _TodoListPageState extends State<TodoListPage> {
                   if (_tab == 'done') list = list.where((x) => x.done).toList();
                   if (list.isEmpty) {
                     return EmptyState(
-                      title: _tab == 'archived' ? '回收站是空的' : (_tab == 'done' ? '还没有完成的待办' : '还没有待办'),
-                      hint: _tab == 'open' ? '点击右下角新建一条待办' : null,
+                      title: _tab == 'archived' ? AppStrings.of(context).tr('回收站是空的') : (_tab == 'done' ? AppStrings.of(context).tr('还没有完成的待办') : AppStrings.of(context).tr('还没有待办')),
+                      hint: _tab == 'open' ? AppStrings.of(context).tr('点击右下角新建一条待办') : null,
                       icon: Icons.check_box_outlined,
                       action: _tab == 'open'
-                          ? FilledButton(onPressed: () => context.push('/todo/new'), child: const Text('新建待办'))
+                          ? FilledButton(onPressed: () => context.push('/todo/new'), child: Text(AppStrings.of(context).tr('新建待办')))
                           : null,
                     );
                   }
@@ -155,7 +156,7 @@ class _TodoListPageState extends State<TodoListPage> {
                                   s.notifyChanged();
                                 },
                                 icon: const Icon(Icons.restore),
-                                tooltip: '恢复',
+                                tooltip: AppStrings.of(context).tr('恢复'),
                               )
                             else
                               Checkbox(
@@ -184,11 +185,11 @@ class _TodoListPageState extends State<TodoListPage> {
                                         padding: const EdgeInsets.only(top: 3),
                                         child: Row(
                                           children: [
-                                            if (td.repeatRule != null) PaperBadge(label: '重复：${_repeatLabel(td.repeatRule!)}', kind: BadgeKind.accent),
+                                            if (td.repeatRule != null) PaperBadge(label: '${AppStrings.of(context).tr('重复：')}${AppStrings.of(context).tr(_repeatLabel(td.repeatRule!))}', kind: BadgeKind.accent),
                                             if (subs.isNotEmpty)
                                               Padding(
                                                 padding: const EdgeInsets.only(left: 6),
-                                                child: Text('子任务 ${subs.where((x) => x.done).length}/${subs.length}', style: TextStyle(fontSize: 11, color: t.colors.hint)),
+                                                child: Text('${AppStrings.of(context).tr('子任务')} ${subs.where((x) => x.done).length}/${subs.length}', style: TextStyle(fontSize: 11, color: t.colors.hint)),
                                               ),
                                           ],
                                         ),
@@ -202,7 +203,7 @@ class _TodoListPageState extends State<TodoListPage> {
                                         children: [
                                           if (due != null)
                                             Text(
-                                              '${overdue ? '已逾期 · ' : ''}${localDate(due)} ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
+                                              '${overdue ? AppStrings.of(context).tr('已逾期 · ') : ''}${localDate(due)} ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
                                               style: TextStyle(fontSize: 12, color: overdue ? t.colors.danger : t.colors.hint),
                                             ),
                                           if (tags.isNotEmpty)
@@ -219,7 +220,7 @@ class _TodoListPageState extends State<TodoListPage> {
                             if (_tab == 'done')
                               TextButton(
                                 onPressed: () => _archive(td),
-                                child: const Text('归档', style: TextStyle(fontSize: 12)),
+                                child: Text(AppStrings.of(context).tr('归档'), style: TextStyle(fontSize: 12)),
                               ),
                           ],
                         ),

@@ -14,6 +14,8 @@ import '../../sync/domain/sync_models.dart';
 import '../data/cloud_sync_service.dart';
 import '../data/sync_key_codec.dart';
 
+part 'sync_conflict_dialog.dart';
+
 /// S-05 云同步：WebDAV / GitHub / Gitee。
 /// 同步加密材料改为应用生成的 256-bit 高熵随机密钥（只存系统安全存储），
 /// 通过二维码/复制分享，扫码或粘贴导入；上传前用 HKDF-SHA256 + AES-256-GCM 加密为 .backup。
@@ -241,36 +243,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
       return;
     }
     final list = _conflicts;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('同步冲突详情（${list.length}）'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.separated(
-            shrinkWrap: true,
-            itemCount: list.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (_, i) {
-              final c = list[i];
-              final fields = c.fields.isEmpty ? '删除/编辑冲突' : c.fields.join(', ');
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${c.table} · #${c.localKey ?? c.gid ?? '-'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                    Text('冲突字段：$fields', style: const TextStyle(fontSize: 12)),
-                    Text('保留：${c.winner == 'local' ? '本机版本' : '远端版本'} · 本地 rev ${c.localRev} / 远端 rev ${c.remoteRev}', style: const TextStyle(fontSize: 11)),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭'))],
-      ),
-    );
+    await showSyncConflictDialog(context, list);
   }
 
   String _timeText(int? ms) {

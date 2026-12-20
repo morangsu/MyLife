@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/tags/tag_service.dart';
@@ -29,7 +30,7 @@ class _JournalListPageState extends State<JournalListPage> {
         padding: const EdgeInsets.only(bottom: 84),
         child: FloatingActionButton(
           onPressed: () => context.push('/journal/edit?date=${localDate(s.clock.now())}'),
-          tooltip: '写日记',
+          tooltip: AppStrings.of(context).tr('写日记'),
           child: const Icon(Icons.add),
         ),
       ),
@@ -38,13 +39,13 @@ class _JournalListPageState extends State<JournalListPage> {
         child: Column(
           children: [
             PageHeader(
-              title: '日记',
-              subtitle: '一天一篇 · 心情/精力 · 连续记录',
+              title: AppStrings.of(context).tr('日记'),
+              subtitle: AppStrings.of(context).tr('一天一篇 · 心情/精力 · 连续记录'),
               actions: [
                 IconButton(
                   onPressed: () => context.push('/health'),
                   icon: const Icon(Icons.monitor_heart_outlined),
-                  tooltip: '健康',
+                  tooltip: AppStrings.of(context).tr('健康'),
                 ),
               ],
             ),
@@ -58,12 +59,12 @@ class _JournalListPageState extends State<JournalListPage> {
                   final list = snap.data!;
                   if (list.isEmpty) {
                     return EmptyState(
-                      title: '还没有日记',
-                      hint: '写一篇吧，按日期存储，一天一篇',
+                      title: AppStrings.of(context).tr('还没有日记'),
+                      hint: AppStrings.of(context).tr('写一篇吧，按日期存储，一天一篇'),
                       icon: Icons.menu_book_outlined,
                       action: FilledButton(
                         onPressed: () => context.push('/journal/edit?date=${localDate(s.clock.now())}'),
-                        child: const Text('写日记'),
+                        child: Text(AppStrings.of(context).tr('写日记')),
                       ),
                     );
                   }
@@ -151,7 +152,7 @@ class _JournalListPageState extends State<JournalListPage> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                         decoration: BoxDecoration(color: t.colors.surface2, borderRadius: BorderRadius.circular(999)),
-                                        child: Text('精力 ${j.energy}/5', style: TextStyle(fontSize: 10, color: t.colors.text2)),
+                                        child: Text('${AppStrings.of(context).tr('精力')} ${j.energy}/5', style: TextStyle(fontSize: 10, color: t.colors.text2)),
                                       ),
                                     ],
                                     const Spacer(),
@@ -164,7 +165,7 @@ class _JournalListPageState extends State<JournalListPage> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  j.content.isEmpty ? '（空白）' : j.content,
+                                  j.content.isEmpty ? AppStrings.of(context).tr('（空白）') : j.content,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(fontSize: 13, color: t.colors.text2, height: 1.6),
@@ -207,21 +208,21 @@ class _JournalListPageState extends State<JournalListPage> {
                               children: [
                                 Icon(Icons.auto_stories_outlined, size: 17, color: t.colors.accentStrong),
                                 const SizedBox(width: 6),
-                                Text('日记总览', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.colors.accentStrong)),
+                                Text(AppStrings.of(context).tr('日记总览'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.colors.accentStrong)),
                                 const Spacer(),
-                                PaperBadge(label: streak > 0 ? '连续 $streak 天' : '记录生活', kind: streak > 0 ? BadgeKind.accent : BadgeKind.neutral),
+                                PaperBadge(label: streak > 0 ? '${AppStrings.of(context).tr('连续')} $streak ${AppStrings.of(context).tr('天')}' : AppStrings.of(context).tr('记录生活'), kind: streak > 0 ? BadgeKind.accent : BadgeKind.neutral),
                               ],
                             ),
                             const SizedBox(height: 10),
                             Row(
                               children: [
-                                stat('累计', '${list.length}', '篇'),
-                                stat('总字数', '$totalWords', '字'),
-                                stat('最长连续', '$longest', '天'),
+                                stat(AppStrings.of(context).tr('累计'), '${list.length}', AppStrings.of(context).tr('篇')),
+                                stat(AppStrings.of(context).tr('总字数'), '$totalWords', AppStrings.of(context).tr('字')),
+                                stat(AppStrings.of(context).tr('最长连续'), '$longest', AppStrings.of(context).tr('天')),
                               ],
                             ),
                             const SizedBox(height: 8),
-                            Text('本月 $monthCount 篇 · 当前连续 $streak 天', style: TextStyle(fontSize: 11, color: t.colors.text2)),
+                            Text('${AppStrings.of(context).tr('本月')} $monthCount ${AppStrings.of(context).tr('篇')} · ${AppStrings.of(context).tr('当前连续')} $streak ${AppStrings.of(context).tr('天')}', style: TextStyle(fontSize: 11, color: t.colors.text2)),
                           ],
                         ),
                       ),
@@ -237,9 +238,9 @@ class _JournalListPageState extends State<JournalListPage> {
                                 children: [
                                   Icon(Icons.history, size: 16, color: t.colors.accentStrong),
                                   const SizedBox(width: 6),
-                                  Text('那年今日', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.colors.text)),
+                                  Text(AppStrings.of(context).tr('那年今日'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.colors.text)),
                                   const Spacer(),
-                                  const PaperBadge(label: '回忆', kind: BadgeKind.neutral),
+                                  PaperBadge(label: AppStrings.of(context).tr('回忆'), kind: BadgeKind.neutral),
                                 ],
                               ),
                               const SizedBox(height: 6),
@@ -272,11 +273,11 @@ class _JournalListPageState extends State<JournalListPage> {
                       // 3) 日记记录标题 + 条目列表
                       Row(
                         children: [
-                          Text('日记记录', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.colors.text)),
+                          Text(AppStrings.of(context).tr('日记记录'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.colors.text)),
                           const SizedBox(width: 8),
-                          PaperBadge(label: '共 ${list.length} 篇', kind: BadgeKind.neutral),
+                          PaperBadge(label: '${AppStrings.of(context).tr('共')} ${list.length} ${AppStrings.of(context).tr('篇')}', kind: BadgeKind.neutral),
                           const Spacer(),
-                          Text('按日期倒序', style: TextStyle(fontSize: 11, color: t.colors.hint)),
+                          Text(AppStrings.of(context).tr('按日期倒序'), style: TextStyle(fontSize: 11, color: t.colors.hint)),
                         ],
                       ),
                       const SizedBox(height: 10),
