@@ -53,3 +53,6 @@ app.*.map.json
 
 # Flutter tool state
 .flutter_tool_state
+
+# Local tool state (never commit)
+.local/

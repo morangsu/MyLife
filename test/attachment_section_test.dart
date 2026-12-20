@@ -340,9 +340,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.runAsync(() async {
       await tester.tap(find.text('识别'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
     });
-    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 60; i++) {
+      await tester.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.textContaining('正在识别第 1/2 页').evaluate().isNotEmpty) break;
+    }
     expect(find.textContaining('正在识别第 1/2 页'), findsOneWidget);
     expect(find.text('取消'), findsOneWidget);
     await tester.tap(find.text('取消'));
