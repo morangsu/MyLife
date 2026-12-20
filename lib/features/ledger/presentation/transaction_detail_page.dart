@@ -10,6 +10,7 @@ import '../../../core/tags/tag_service.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
 import '../../semantic/domain/embedder.dart';
+part 'transaction_detail_page_actions.dart';
 
 /// L-03 账目详情 / 编辑：来源 / AI 标识只读；删除为软删；退款仅对 kind=expense 开放。
 class TransactionDetailPage extends StatefulWidget {
@@ -38,14 +39,11 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     }
   }
 
-  void _refresh() {
-    if (mounted) {
-      final next = _load(_s!);
-      setState(() {
-        _future = next;
-      });
-    }
-  }
+  void _refresh() => TransactionDetailPageActions(this).refreshImpl();
+
+  Future<_Detail?> _load(AppServices s) => TransactionDetailPageActions(this).loadImpl(s);
+  Future<List<SemanticHit>> _loadSimilar(AppServices s, Transaction txn) => TransactionDetailPageActions(this).loadSimilarImpl(s, txn);
+  Future<void> _delete() => TransactionDetailPageActions(this).deleteImpl();
 
   @override
   void dispose() {
@@ -53,63 +51,8 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     super.dispose();
   }
 
-  Future<_Detail?> _load(AppServices s) async {
-    final txn = await s.ledger.getById(widget.id);
-    if (txn == null) return null;
-    _sim = _loadSimilar(s, txn);
-    String? catName;
-    if (txn.categoryId != null) {
-      final cat = await (s.db.select(s.db.categories)..where((c) => c.id.equals(txn.categoryId!))).getSingleOrNull();
-      catName = cat?.name;
-    }
-    final refunded = txn.kind == 'expense' ? await s.ledger.refundedTotal(txn.id) : 0;
-    Invoice? invoice;
-    if (txn.subtype == 'invoice') {
-      invoice = await (s.db.select(s.db.invoices)..where((i) => i.transactionId.equals(txn.id))).getSingleOrNull();
-    }
-    return _Detail(txn: txn, categoryName: catName, refundedCents: refunded, invoice: invoice);
-  }
-
-  Future<List<SemanticHit>> _loadSimilar(AppServices s, Transaction txn) async {
-    try {
-      final text = [
-        if (txn.note?.isNotEmpty == true) txn.note!,
-        Money.cents(txn.amountCents).format(),
-        txn.localDate,
-      ].join(' ');
-      return await s.semantic.findSimilarText(
-        text,
-        entityTypes: {'transaction'},
-        minScore: 0.45,
-        limit: 3,
-        excludeKey: 'transaction:${txn.id}',
-      );
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  Future<void> _delete() async {
-    final s = _s!;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppStrings.of(context).tr('删除这笔账目？')),
-        content: Text(AppStrings.of(context).tr('删除后进入回收站，30 天后物理删除。')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(AppStrings.of(context).tr('删除')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    await s.ledger.softDeleteTransaction(widget.id);
-    s.notifyChanged();
-    if (mounted && context.canPop()) context.pop();
+  void applyState(VoidCallback fn) {
+    if (mounted) setState(fn);
   }
 
   @override
