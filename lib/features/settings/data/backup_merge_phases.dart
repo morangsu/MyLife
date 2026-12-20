@@ -32,3 +32,96 @@ Future<void> mergeTags(AppDatabase db, List<Tag> tTags) async {
     await db.into(db.tags).insert(TagsCompanion.insert(name: tag.name), mode: InsertMode.insertOrIgnore);
   }
 }
+
+Future<({int addedFoods, int skippedFoods, int addedDiet, int skippedDiet, int addedExercise, int skippedExercise})> mergeHealthData(AppDatabase db, List<Food> tFoods, List<DietLog> tDiet, List<ExerciseLog> tExercise) async {
+  var addedFoods = 0, skippedFoods = 0, addedDiet = 0, skippedDiet = 0, addedExercise = 0, skippedExercise = 0;
+  // 健康：食物库 / 饮食 / 运动（按内容去重，不覆盖本地已有）
+  final existingFoods = await db.select(db.foods).get();
+  String foodKey(Food f) => '${f.name}|${f.brand ?? ''}|${f.kcalPer100g ?? ''}|${f.proteinPer100g ?? ''}|${f.carbsPer100g ?? ''}|${f.fatPer100g ?? ''}|${f.servingLabel ?? ''}|${f.servingGrams ?? ''}|${f.deletedAt != null ? 1 : 0}';
+  final foodByKey = {for (final f in existingFoods) foodKey(f): f.id};
+  final foodMap = <int, int>{};
+  for (final f in tFoods) {
+    final k = foodKey(f);
+    final hit = foodByKey[k];
+    if (hit != null) {
+      foodMap[f.id] = hit;
+      skippedFoods++;
+      continue;
+    }
+    final id = await db.into(db.foods).insert(FoodsCompanion.insert(
+          name: f.name,
+          brand: Value(f.brand),
+          kcalPer100g: Value(f.kcalPer100g),
+          proteinPer100g: Value(f.proteinPer100g),
+          carbsPer100g: Value(f.carbsPer100g),
+          fatPer100g: Value(f.fatPer100g),
+          servingLabel: Value(f.servingLabel),
+          servingGrams: Value(f.servingGrams),
+          deletedAt: Value(f.deletedAt),
+          createdAt: f.createdAt,
+          updatedAt: f.updatedAt,
+        ));
+    foodByKey[k] = id;
+    foodMap[f.id] = id;
+    addedFoods++;
+  }
+  final existingDiet = await db.select(db.dietLogs).get();
+  String dietKey(DietLog d) => '${d.localDate}|${d.mealType}|${d.foodName}|${d.amountGrams ?? ''}|${d.kcal ?? ''}|${d.proteinG ?? ''}|${d.carbsG ?? ''}|${d.fatG ?? ''}|${d.note ?? ''}|${d.deletedAt != null ? 1 : 0}';
+  final dietKeys = {for (final d in existingDiet) dietKey(d)};
+  for (final d in tDiet) {
+    final k = dietKey(d);
+    if (dietKeys.contains(k)) {
+      skippedDiet++;
+      continue;
+    }
+    await db.into(db.dietLogs).insert(DietLogsCompanion.insert(
+          localDate: d.localDate,
+          mealType: d.mealType,
+          foodId: Value(d.foodId == null ? null : foodMap[d.foodId]),
+          foodName: d.foodName,
+          amountGrams: Value(d.amountGrams),
+          kcal: Value(d.kcal),
+          proteinG: Value(d.proteinG),
+          carbsG: Value(d.carbsG),
+          fatG: Value(d.fatG),
+          note: Value(d.note),
+          tagsJson: Value(d.tagsJson),
+          source: Value(d.source),
+          aiGenerated: Value(d.aiGenerated),
+          deletedAt: Value(d.deletedAt),
+          createdAt: d.createdAt,
+          updatedAt: d.updatedAt,
+        ));
+    dietKeys.add(k);
+    addedDiet++;
+  }
+  final existingExercise = await db.select(db.exerciseLogs).get();
+  String exKey(ExerciseLog e) => '${e.localDate}|${e.activityName}|${e.durationMin}|${e.met ?? ''}|${e.caloriesBurned ?? ''}|${e.distanceKm ?? ''}|${e.note ?? ''}|${e.deletedAt != null ? 1 : 0}';
+  final exKeys = {for (final e in existingExercise) exKey(e)};
+  for (final e in tExercise) {
+    final k = exKey(e);
+    if (exKeys.contains(k)) {
+      skippedExercise++;
+      continue;
+    }
+    await db.into(db.exerciseLogs).insert(ExerciseLogsCompanion.insert(
+          localDate: e.localDate,
+          activityName: e.activityName,
+          category: Value(e.category),
+          durationMin: e.durationMin,
+          met: Value(e.met),
+          caloriesBurned: Value(e.caloriesBurned),
+          distanceKm: Value(e.distanceKm),
+          note: Value(e.note),
+          tagsJson: Value(e.tagsJson),
+          source: Value(e.source),
+          aiGenerated: Value(e.aiGenerated),
+          deletedAt: Value(e.deletedAt),
+          createdAt: e.createdAt,
+          updatedAt: e.updatedAt,
+        ));
+    exKeys.add(k);
+    addedExercise++;
+  }
+  return (addedFoods: addedFoods, skippedFoods: skippedFoods, addedDiet: addedDiet, skippedDiet: skippedDiet, addedExercise: addedExercise, skippedExercise: skippedExercise);
+}

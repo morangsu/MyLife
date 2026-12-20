@@ -344,93 +344,13 @@ extension BackupMergeOps on BackupService {
           addedJournals++;
         }
         // 健康：食物库 / 饮食 / 运动（按内容去重，不覆盖本地已有）
-        final existingFoods = await db.select(db.foods).get();
-        String foodKey(Food f) => '${f.name}|${f.brand ?? ''}|${f.kcalPer100g ?? ''}|${f.proteinPer100g ?? ''}|${f.carbsPer100g ?? ''}|${f.fatPer100g ?? ''}|${f.servingLabel ?? ''}|${f.servingGrams ?? ''}|${f.deletedAt != null ? 1 : 0}';
-        final foodByKey = {for (final f in existingFoods) foodKey(f): f.id};
-        final foodMap = <int, int>{};
-        for (final f in tFoods) {
-          final k = foodKey(f);
-          final hit = foodByKey[k];
-          if (hit != null) {
-            foodMap[f.id] = hit;
-            skippedFoods++;
-            continue;
-          }
-          final id = await db.into(db.foods).insert(FoodsCompanion.insert(
-                name: f.name,
-                brand: Value(f.brand),
-                kcalPer100g: Value(f.kcalPer100g),
-                proteinPer100g: Value(f.proteinPer100g),
-                carbsPer100g: Value(f.carbsPer100g),
-                fatPer100g: Value(f.fatPer100g),
-                servingLabel: Value(f.servingLabel),
-                servingGrams: Value(f.servingGrams),
-                deletedAt: Value(f.deletedAt),
-                createdAt: f.createdAt,
-                updatedAt: f.updatedAt,
-              ));
-          foodByKey[k] = id;
-          foodMap[f.id] = id;
-          addedFoods++;
-        }
-        final existingDiet = await db.select(db.dietLogs).get();
-        String dietKey(DietLog d) => '${d.localDate}|${d.mealType}|${d.foodName}|${d.amountGrams ?? ''}|${d.kcal ?? ''}|${d.proteinG ?? ''}|${d.carbsG ?? ''}|${d.fatG ?? ''}|${d.note ?? ''}|${d.deletedAt != null ? 1 : 0}';
-        final dietKeys = {for (final d in existingDiet) dietKey(d)};
-        for (final d in tDiet) {
-          final k = dietKey(d);
-          if (dietKeys.contains(k)) {
-            skippedDiet++;
-            continue;
-          }
-          await db.into(db.dietLogs).insert(DietLogsCompanion.insert(
-                localDate: d.localDate,
-                mealType: d.mealType,
-                foodId: Value(d.foodId == null ? null : foodMap[d.foodId]),
-                foodName: d.foodName,
-                amountGrams: Value(d.amountGrams),
-                kcal: Value(d.kcal),
-                proteinG: Value(d.proteinG),
-                carbsG: Value(d.carbsG),
-                fatG: Value(d.fatG),
-                note: Value(d.note),
-                tagsJson: Value(d.tagsJson),
-                source: Value(d.source),
-                aiGenerated: Value(d.aiGenerated),
-                deletedAt: Value(d.deletedAt),
-                createdAt: d.createdAt,
-                updatedAt: d.updatedAt,
-              ));
-          dietKeys.add(k);
-          addedDiet++;
-        }
-        final existingExercise = await db.select(db.exerciseLogs).get();
-        String exKey(ExerciseLog e) => '${e.localDate}|${e.activityName}|${e.durationMin}|${e.met ?? ''}|${e.caloriesBurned ?? ''}|${e.distanceKm ?? ''}|${e.note ?? ''}|${e.deletedAt != null ? 1 : 0}';
-        final exKeys = {for (final e in existingExercise) exKey(e)};
-        for (final e in tExercise) {
-          final k = exKey(e);
-          if (exKeys.contains(k)) {
-            skippedExercise++;
-            continue;
-          }
-          await db.into(db.exerciseLogs).insert(ExerciseLogsCompanion.insert(
-                localDate: e.localDate,
-                activityName: e.activityName,
-                category: Value(e.category),
-                durationMin: e.durationMin,
-                met: Value(e.met),
-                caloriesBurned: Value(e.caloriesBurned),
-                distanceKm: Value(e.distanceKm),
-                note: Value(e.note),
-                tagsJson: Value(e.tagsJson),
-                source: Value(e.source),
-                aiGenerated: Value(e.aiGenerated),
-                deletedAt: Value(e.deletedAt),
-                createdAt: e.createdAt,
-                updatedAt: e.updatedAt,
-              ));
-          exKeys.add(k);
-          addedExercise++;
-        }
+        final health = await mergeHealthData(db, tFoods, tDiet, tExercise);
+        addedFoods += health.addedFoods;
+        skippedFoods += health.skippedFoods;
+        addedDiet += health.addedDiet;
+        skippedDiet += health.skippedDiet;
+        addedExercise += health.addedExercise;
+        skippedExercise += health.skippedExercise;
       });
       return '合并完成：新增 $addedTxns 条流水（跳过重复 $skippedTxns）、$addedCards 张卡、$addedJournals 篇日记（跳过同日期 $skippedJournals）、'
           '$addedTodos 条待办（跳过重复 $skippedTodos）、$addedSubtasks 条子任务、$addedBudgets 条预算（跳过 $skippedBudgets）、'
