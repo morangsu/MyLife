@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/tags/tag_service.dart';
@@ -82,7 +83,7 @@ class _TodoEditPageState extends State<TodoEditPage> {
     final s = _s!;
     final title = _titleCtrl.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('标题不能为空')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('标题不能为空'))));
       return;
     }
     final tags = _tagsCtrl.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
@@ -160,7 +161,7 @@ class _TodoEditPageState extends State<TodoEditPage> {
       body: SafeArea(
         child: Column(
           children: [
-            PageHeader(title: widget.id == null ? '新建待办' : '编辑待办', showBack: true),
+            PageHeader(title: widget.id == null ? AppStrings.of(context).tr('新建待办') : AppStrings.of(context).tr('编辑待办'), showBack: true),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -168,11 +169,11 @@ class _TodoEditPageState extends State<TodoEditPage> {
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
                       children: [
                         FormFieldBox(
-                          label: '标题',
-                          child: TextField(controller: _titleCtrl, decoration: const InputDecoration(hintText: '例如：交水电费')),
+                          label: AppStrings.of(context).tr('标题'),
+                          child: TextField(controller: _titleCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如：交水电费'))),
                         ),
                         FormFieldBox(
-                          label: '截止日（可空）',
+                          label: AppStrings.of(context).tr('截止日（可空）'),
                           child: PaperCard(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             onTap: _pickDue,
@@ -196,15 +197,15 @@ class _TodoEditPageState extends State<TodoEditPage> {
                           ),
                         ),
                         FormFieldBox(
-                          label: '标签（逗号分隔）',
-                          child: TextField(controller: _tagsCtrl, decoration: const InputDecoration(hintText: '生活, 工作')),
+                          label: AppStrings.of(context).tr('标签（逗号分隔）'),
+                          child: TextField(controller: _tagsCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('生活, 工作'))),
                         ),
                         FormFieldBox(
-                          label: '备注（可空）',
-                          child: TextField(controller: _noteCtrl, maxLines: 3, decoration: const InputDecoration(hintText: '备注')),
+                          label: AppStrings.of(context).tr('备注（可空）'),
+                          child: TextField(controller: _noteCtrl, maxLines: 3, decoration: InputDecoration(hintText: AppStrings.of(context).tr('备注'))),
                         ),
                         FormFieldBox(
-                          label: '重复（完成时自动生成下一次）',
+                          label: AppStrings.of(context).tr('重复（完成时自动生成下一次）'),
                           child: Wrap(
                             spacing: 8,
                             runSpacing: 8,
@@ -220,7 +221,7 @@ class _TodoEditPageState extends State<TodoEditPage> {
                         ),
                         if (widget.id != null)
                           FormFieldBox(
-                            label: '子任务',
+                            label: AppStrings.of(context).tr('子任务'),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -228,7 +229,7 @@ class _TodoEditPageState extends State<TodoEditPage> {
                                   stream: s.todo.watchSubtasks(widget.id!),
                                   builder: (context, subSnap) {
                                     final subs = subSnap.data ?? const <TodoSubtask>[];
-                                    if (subs.isEmpty) return Text('还没有子任务', style: TextStyle(fontSize: 12, color: t.colors.hint));
+                                    if (subs.isEmpty) return Text(AppStrings.of(context).tr('还没有子任务'), style: TextStyle(fontSize: 12, color: t.colors.hint));
                                     return Column(
                                       children: [
                                         for (final sub in subs)
@@ -257,7 +258,7 @@ class _TodoEditPageState extends State<TodoEditPage> {
                                                   s.notifyChanged();
                                                 },
                                                 icon: const Icon(Icons.close, size: 16),
-                                                tooltip: '删除子任务',
+                                                tooltip: AppStrings.of(context).tr('删除子任务'),
                                               ),
                                             ],
                                           ),
@@ -271,12 +272,12 @@ class _TodoEditPageState extends State<TodoEditPage> {
                                     Expanded(
                                       child: TextField(
                                         controller: _subCtrl,
-                                        decoration: const InputDecoration(hintText: '添加子任务…'),
+                                        decoration: InputDecoration(hintText: AppStrings.of(context).tr('添加子任务…')),
                                         onSubmitted: (_) => _addSub(),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    OutlinedButton(onPressed: _addSub, child: const Text('添加')),
+                                    OutlinedButton(onPressed: _addSub, child: Text(AppStrings.of(context).tr('添加'))),
                                   ],
                                 ),
                               ],
@@ -285,20 +286,20 @@ class _TodoEditPageState extends State<TodoEditPage> {
                         else
                           PaperCard(
                             color: t.colors.accentSoft,
-                            child: Text('保存后可进入编辑添加子任务。', style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
+                            child: Text(AppStrings.of(context).tr('保存后可进入编辑添加子任务。'), style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
                           ),
                         PaperCard(
                           color: t.colors.accentSoft,
-                          child: Text('截止日当天 09:00 提醒（未获精确权限则可能略有延迟）；改截止日会重置提醒。', style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
+                          child: Text(AppStrings.of(context).tr('截止日当天 09:00 提醒（未获精确权限则可能略有延迟）；改截止日会重置提醒。'), style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
                         ),
                         const SizedBox(height: 12),
-                        FilledButton(onPressed: _save, child: const Text('保存')),
+                        FilledButton(onPressed: _save, child: Text(AppStrings.of(context).tr('保存'))),
                         if (widget.id != null) ...[
                           const SizedBox(height: 8),
                           OutlinedButton(
                             onPressed: _archive,
                             style: OutlinedButton.styleFrom(foregroundColor: t.colors.danger),
-                            child: const Text('归档到回收站'),
+                            child: Text(AppStrings.of(context).tr('归档到回收站')),
                           ),
                         ],
                       ],

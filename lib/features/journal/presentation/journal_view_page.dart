@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/database/database.dart';
 import '../../../core/tags/tag_service.dart';
 import '../../../core/theme/tokens.dart';
@@ -53,14 +54,14 @@ class _JournalViewPageState extends State<JournalViewPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除这篇日记？'),
-        content: const Text('删除后进入回收站，30 天后物理删除。'),
+        title: Text(AppStrings.of(context).tr('删除这篇日记？')),
+        content: Text(AppStrings.of(context).tr('删除后进入回收站，30 天后物理删除。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(AppStrings.of(context).tr('删除')),
           ),
         ],
       ),
@@ -87,14 +88,14 @@ class _JournalViewPageState extends State<JournalViewPage> {
             if (j == null) {
               return Column(
                 children: [
-                  const PageHeader(title: '日记', showBack: true),
+                  PageHeader(title: AppStrings.of(context).tr('日记'), showBack: true),
                   Expanded(
                     child: EmptyState(
-                      title: '这一天还没有日记',
+                      title: AppStrings.of(context).tr('这一天还没有日记'),
                       icon: Icons.menu_book_outlined,
                       action: FilledButton(
                         onPressed: () => context.push('/journal/edit?date=${widget.date}'),
-                        child: const Text('写日记'),
+                        child: Text(AppStrings.of(context).tr('写日记')),
                       ),
                     ),
                   ),
@@ -111,12 +112,12 @@ class _JournalViewPageState extends State<JournalViewPage> {
                     IconButton(
                       onPressed: () => context.push('/journal/edit?date=${j.localDate}'),
                       icon: const Icon(Icons.edit_outlined),
-                      tooltip: '编辑',
+                      tooltip: AppStrings.of(context).tr('编辑'),
                     ),
                     IconButton(
                       onPressed: () => _delete(j),
                       icon: const Icon(Icons.delete_outline),
-                      tooltip: '删除',
+                      tooltip: AppStrings.of(context).tr('删除'),
                     ),
                   ],
                 ),
@@ -131,11 +132,11 @@ class _JournalViewPageState extends State<JournalViewPage> {
                             Wrap(
                               spacing: 6,
                               children: [
-                                PaperBadge(label: j.source == 'ai' ? 'AI 生成' : '手动', kind: j.aiGenerated ? BadgeKind.accent : BadgeKind.neutral),
+                                PaperBadge(label: j.source == 'ai' ? AppStrings.of(context).tr('AI 生成') : AppStrings.of(context).tr('手动'), kind: j.aiGenerated ? BadgeKind.accent : BadgeKind.neutral),
                               ],
                             ),
                             const Divider(height: 24),
-                            Text(j.content.isEmpty ? '（空白）' : j.content, style: TextStyle(fontSize: 15, height: 1.9, color: t.colors.text)),
+                            Text(j.content.isEmpty ? AppStrings.of(context).tr('（空白）') : j.content, style: TextStyle(fontSize: 15, height: 1.9, color: t.colors.text)),
                             if (tags.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.only(top: 14),
@@ -150,7 +151,7 @@ class _JournalViewPageState extends State<JournalViewPage> {
                       if (j.aiGenerated)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: Text('由 AI 生成，可编辑或删除；删除由用户触发，不算 AI 删除。', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                          child: Text(AppStrings.of(context).tr('由 AI 生成，可编辑或删除；删除由用户触发，不算 AI 删除。'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                         ),
                     ],
                   ),

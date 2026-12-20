@@ -309,93 +309,17 @@ extension BackupImportMergeOps on BackupService {
 
       // 日记
       for (final j in rows('journals')) {
-        final id = await db.into(db.journals).insert(JournalsCompanion.insert(
-              localDate: j['localDate'] as String,
-              content: j['content'] as String,
-              mood: Value(j['mood'] as String?),
-              energy: Value(j['energy'] as int?),
-              tagsJson: Value(j['tagsJson'] as String? ?? '[]'),
-              source: Value(j['source'] as String? ?? 'manual'),
-              aiGenerated: Value(j['aiGenerated'] as bool? ?? false),
-              createdAt: j['createdAt'] as int,
-              updatedAt: j['updatedAt'] as int,
-              deletedAt: Value(j['deletedAt'] as int?),
-            ));
-        journalMap[j['id'] as int] = id;
+        journalMap[j['id'] as int] = await insertImportedJournal(db, j);
       }
 
       // 食物库 / 饮食 / 运动（v3；旧备份缺表按空处理）
-      for (final j in rows('foods')) {
-        final id = await db.into(db.foods).insert(FoodsCompanion.insert(
-              name: j['name'] as String,
-              brand: Value(j['brand'] as String?),
-              kcalPer100g: Value(BackupService._optDouble(j['kcalPer100g'])),
-              proteinPer100g: Value(BackupService._optDouble(j['proteinPer100g'])),
-              carbsPer100g: Value(BackupService._optDouble(j['carbsPer100g'])),
-              fatPer100g: Value(BackupService._optDouble(j['fatPer100g'])),
-              servingLabel: Value(j['servingLabel'] as String?),
-              servingGrams: Value(BackupService._optDouble(j['servingGrams'])),
-              deletedAt: Value(j['deletedAt'] as int?),
-              createdAt: j['createdAt'] as int,
-              updatedAt: j['updatedAt'] as int,
-            ));
-        foodMap[j['id'] as int] = id;
-      }
-      for (final j in rows('diet_logs')) {
-        final oldFood = j['foodId'] as int?;
-        final id = await db.into(db.dietLogs).insert(DietLogsCompanion.insert(
-              localDate: j['localDate'] as String,
-              mealType: j['mealType'] as String,
-              foodId: Value(oldFood == null ? null : foodMap[oldFood]),
-              foodName: j['foodName'] as String,
-              amountGrams: Value(BackupService._optDouble(j['amountGrams'])),
-              kcal: Value(BackupService._optDouble(j['kcal'])),
-              proteinG: Value(BackupService._optDouble(j['proteinG'])),
-              carbsG: Value(BackupService._optDouble(j['carbsG'])),
-              fatG: Value(BackupService._optDouble(j['fatG'])),
-              note: Value(j['note'] as String?),
-              tagsJson: Value(j['tagsJson'] as String? ?? '[]'),
-              source: Value(j['source'] as String? ?? 'manual'),
-              aiGenerated: Value(j['aiGenerated'] as bool? ?? false),
-              deletedAt: Value(j['deletedAt'] as int?),
-              createdAt: j['createdAt'] as int,
-              updatedAt: j['updatedAt'] as int,
-            ));
-        dietMap[j['id'] as int] = id;
-      }
-      for (final j in rows('exercise_logs')) {
-        final id = await db.into(db.exerciseLogs).insert(ExerciseLogsCompanion.insert(
-              localDate: j['localDate'] as String,
-              activityName: j['activityName'] as String,
-              category: Value(j['category'] as String?),
-              durationMin: j['durationMin'] as int,
-              met: Value(BackupService._optDouble(j['met'])),
-              caloriesBurned: Value(BackupService._optDouble(j['caloriesBurned'])),
-              distanceKm: Value(BackupService._optDouble(j['distanceKm'])),
-              note: Value(j['note'] as String?),
-              tagsJson: Value(j['tagsJson'] as String? ?? '[]'),
-              source: Value(j['source'] as String? ?? 'manual'),
-              aiGenerated: Value(j['aiGenerated'] as bool? ?? false),
-              deletedAt: Value(j['deletedAt'] as int?),
-              createdAt: j['createdAt'] as int,
-              updatedAt: j['updatedAt'] as int,
-            ));
-        exerciseMap[j['id'] as int] = id;
-      }
+      await insertImportedHealth(db, rows, foodMap, dietMap, exerciseMap);
 
       // 待办子任务
       for (final j in rows('todo_subtasks')) {
         final todo = todoMap[j['todoId'] as int];
         if (todo == null) continue;
-        await db.into(db.todoSubtasks).insert(TodoSubtasksCompanion.insert(
-              todoId: todo,
-              title: j['title'] as String,
-              done: Value(j['done'] as bool? ?? false),
-              sortOrder: Value(j['sortOrder'] as int? ?? 0),
-              createdAt: j['createdAt'] as int,
-              updatedAt: j['updatedAt'] as int,
-              deletedAt: Value(j['deletedAt'] as int?),
-            ));
+        await insertImportedTodoSubtask(db, j, todo);
       }
 
       // 标签字典

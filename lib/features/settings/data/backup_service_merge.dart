@@ -33,33 +33,10 @@ extension BackupMergeOps on BackupService {
       var addedFoods = 0, skippedFoods = 0, addedDiet = 0, skippedDiet = 0, addedExercise = 0, skippedExercise = 0;
       var addedAttachments = 0;
       await db.transaction(() async {
-        final existingCats = await db.select(db.categories).get();
-        final catByName = {for (final c in existingCats) c.name: c.id};
         final catMap = <int, int>{};
-        for (final c in tCats) {
-          final hit = catByName[c.name];
-          if (hit != null) {
-            catMap[c.id] = hit;
-          } else {
-            final id = await db.into(db.categories).insert(CategoriesCompanion.insert(
-                  name: c.name,
-                  color: Value(c.color),
-                  archivedAt: Value(c.archivedAt),
-                ));
-            catByName[c.name] = id;
-            catMap[c.id] = id;
-          }
-        }
-        for (final c in tCats) {
-          final parent = c.parentId != null ? catMap[c.parentId] : null;
-          if (parent != null) {
-            await (db.update(db.categories)..where((x) => x.id.equals(catMap[c.id]!)))
-                .write(CategoriesCompanion(parentId: Value(parent)));
-          }
-        }
-        for (final tag in tTags) {
-          await db.into(db.tags).insert(TagsCompanion.insert(name: tag.name), mode: InsertMode.insertOrIgnore);
-        }
+        await mergeCategories(db, tCats, catMap);
+        await mergeTags(db, tTags);
+
         final existingCards = await db.select(db.creditCards).get();
         final cardMap = <int, int>{};
         for (final c in tCards) {

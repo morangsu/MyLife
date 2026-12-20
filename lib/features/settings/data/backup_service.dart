@@ -15,6 +15,8 @@ import 'backup_codec.dart';
 part 'backup_service_export.dart';
 part 'backup_service_import_merge.dart';
 part 'backup_service_merge.dart';
+part 'backup_import_mappers.dart';
+part 'backup_merge_phases.dart';
 
 /// 本地备份（§10.1 / RFC-030）：
 /// - zip 包：data.json（schema_version=1 + 全部表数据）+ images/
