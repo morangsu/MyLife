@@ -22,6 +22,7 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
   final _keyCtrl = TextEditingController();
   bool _enabled = true;
   bool _journalReadable = true;
+  bool _healthReadable = true;
   bool _confirmWrites = false;
   bool _hasKey = false;
   AiUsageTotals _usage = const AiUsageTotals();
@@ -48,6 +49,7 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
       _baseUrlCtrl.text = config.baseUrl;
       _modelCtrl.text = config.model;
       _journalReadable = config.journalReadable;
+      _healthReadable = config.healthReadable;
       _confirmWrites = config.confirmWrites;
       _hasKey = hasKey;
       _usage = usage;
@@ -86,6 +88,7 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
         baseUrl: baseUrl,
         model: model,
         journalReadable: _journalReadable,
+        healthReadable: _healthReadable,
         confirmWrites: _confirmWrites,
       ));
       if (_keyCtrl.text.trim().isNotEmpty) {
@@ -157,6 +160,13 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                                 subtitle: Text('关闭后检索上下文会过滤掉日记（账目/待办仍可读）', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                 value: _journalReadable,
                                 onChanged: (v) => setState(() => _journalReadable = v),
+                              ),
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('AI 可读范围：允许读取健康/饮食/运动记录', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                subtitle: Text('关闭后检索上下文会过滤掉饮食与运动片段', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                value: _healthReadable,
+                                onChanged: (v) => setState(() => _healthReadable = v),
                               ),
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,

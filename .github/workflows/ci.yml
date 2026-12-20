@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: 'stable'
+          cache: true
+      - name: Flutter pub get
+        run: flutter pub get
+      - name: Static analysis
+        run: dart analyze lib test tool
+      - name: Tests
+        run: flutter test --no-pub

@@ -7,6 +7,7 @@ class AiConfig {
   final String baseUrl;
   final String model;
   final bool journalReadable;
+  final bool healthReadable;
 
   /// RFC-014：AI 写操作二次确认开关（默认关，开启后 AI 的写操作先展示、用户点确认才执行）。
   final bool confirmWrites;
@@ -16,14 +17,16 @@ class AiConfig {
     this.baseUrl = 'https://api.deepseek.com',
     this.model = 'deepseek-chat',
     this.journalReadable = true,
+    this.healthReadable = true,
     this.confirmWrites = false,
   });
 
-  AiConfig copyWith({bool? enabled, String? baseUrl, String? model, bool? journalReadable, bool? confirmWrites}) => AiConfig(
+  AiConfig copyWith({bool? enabled, String? baseUrl, String? model, bool? journalReadable, bool? healthReadable, bool? confirmWrites}) => AiConfig(
         enabled: enabled ?? this.enabled,
         baseUrl: baseUrl ?? this.baseUrl,
         model: model ?? this.model,
         journalReadable: journalReadable ?? this.journalReadable,
+        healthReadable: healthReadable ?? this.healthReadable,
         confirmWrites: confirmWrites ?? this.confirmWrites,
       );
 
@@ -32,6 +35,7 @@ class AiConfig {
         'baseUrl': baseUrl,
         'model': model,
         'journalReadable': journalReadable,
+        'healthReadable': healthReadable,
         'confirmWrites': confirmWrites,
       };
 
@@ -44,6 +48,7 @@ class AiConfig {
             ? (j['model'] as String).trim()
             : 'deepseek-chat',
         journalReadable: j['journalReadable'] != false,
+        healthReadable: j['healthReadable'] != false,
         confirmWrites: j['confirmWrites'] == true,
       );
 }

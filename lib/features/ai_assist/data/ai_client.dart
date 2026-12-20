@@ -8,7 +8,8 @@ import '../domain/ai_chat_models.dart';
 
 class AiClientException implements Exception {
   final String message;
-  const AiClientException(this.message);
+  final bool retryable;
+  const AiClientException(this.message, {this.retryable = true});
   @override
   String toString() => message;
 }
@@ -43,7 +44,7 @@ class OpenAiCompatibleClient implements AiClient {
   @override
   Future<AiModelResponse> complete({required List<AiChatMessage> messages}) async {
     if (!isTlsOrLoopbackUrl(baseUrl)) {
-      throw const AiClientException('Base URL 必须使用 HTTPS（仅 localhost / 127.0.0.1 允许 HTTP）');
+      throw const AiClientException('Base URL 必须使用 HTTPS（仅 localhost / 127.0.0.1 允许 HTTP）', retryable: false);
     }
     final client = httpClient ?? http.Client();
     try {
@@ -64,16 +65,16 @@ class OpenAiCompatibleClient implements AiClient {
           )
           .timeout(timeout);
       if (resp.statusCode == 401 || resp.statusCode == 403) {
-        throw const AiClientException('鉴权失败：API Key 无效或无权限');
+        throw const AiClientException('鉴权失败：API Key 无效或无权限', retryable: false);
       }
       if (resp.statusCode == 429) {
-        throw const AiClientException('请求过于频繁或额度不足，请稍后重试');
+        throw const AiClientException('请求过于频繁或额度不足，请稍后重试', retryable: false);
       }
       if (resp.statusCode >= 500) {
-        throw AiClientException('AI 服务暂时不可用（HTTP ${resp.statusCode}）');
+        throw AiClientException('AI 服务暂时不可用（HTTP ${resp.statusCode}）', retryable: false);
       }
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
-        throw AiClientException('请求失败（HTTP ${resp.statusCode}）');
+        throw AiClientException('请求失败（HTTP ${resp.statusCode}）', retryable: false);
       }
       final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
       String? content;
@@ -110,11 +111,11 @@ class OpenAiCompatibleClient implements AiClient {
     } on AiClientException {
       rethrow;
     } on TimeoutException {
-      throw const AiClientException('请求超时，请检查网络后重试');
+      throw const AiClientException('请求超时，请检查网络后重试', retryable: false);
     } on http.ClientException catch (e) {
-      throw AiClientException('网络连接失败：${e.message}');
+      throw AiClientException('网络连接失败：${e.message}', retryable: false);
     } catch (e) {
-      throw AiClientException('网络或解析失败：$e');
+      throw AiClientException('网络或解析失败：$e', retryable: false);
     } finally {
       if (httpClient == null) client.close();
     }

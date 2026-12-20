@@ -74,6 +74,9 @@ class AiChatService {
     if (!config.journalReadable) {
       snippets = snippets.where((s) => s.entityType != 'journal').toList();
     }
+    if (!config.healthReadable) {
+      snippets = snippets.where((s) => s.entityType != 'diet' && s.entityType != 'exercise').toList();
+    }
 
     final messages = <AiChatMessage>[
       AiChatMessage(role: 'system', content: _systemPrompt()),
@@ -98,8 +101,12 @@ class AiChatService {
               ];
         response = await client.complete(messages: attemptMessages);
         break;
+      } on AiClientException catch (e) {
+        lastError = e;
+        if (!e.retryable) break;
       } catch (e) {
         lastError = e;
+        break;
       }
     }
     if (response == null) {

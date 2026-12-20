@@ -103,14 +103,16 @@ void main() {
       expect(defaults.baseUrl, 'https://api.deepseek.com');
       expect(defaults.model, 'deepseek-chat');
       expect(defaults.journalReadable, isTrue);
+      expect(defaults.healthReadable, isTrue);
       expect(await store.hasApiKey(), isFalse);
 
-      await store.saveConfig(const AiConfig(enabled: false, baseUrl: 'https://example.test', model: 'm1', journalReadable: false));
+      await store.saveConfig(const AiConfig(enabled: false, baseUrl: 'https://example.test', model: 'm1', journalReadable: false, healthReadable: false));
       final loaded = await store.loadConfig();
       expect(loaded.enabled, isFalse);
       expect(loaded.baseUrl, 'https://example.test');
       expect(loaded.model, 'm1');
       expect(loaded.journalReadable, isFalse);
+      expect(loaded.healthReadable, isFalse);
 
       await store.saveApiKey(' sk-123 ');
       expect(await store.loadApiKey(), 'sk-123');
@@ -217,6 +219,20 @@ void main() {
       expect(client2.calls.single.any((m) => m.content.contains('书店')), isTrue);
     });
 
+    test('健康可读范围关闭：上下文中过滤饮食与运动片段', () async {
+      Future<List<ContextSnippet>> ctx(String q) async => const [
+            ContextSnippet(entityType: 'transaction', text: '午饭 ¥30'),
+            ContextSnippet(entityType: 'diet', text: '午餐 米饭'),
+            ContextSnippet(entityType: 'exercise', text: '跑步 30 分钟'),
+          ];
+      await store.saveConfig(const AiConfig(healthReadable: false));
+      final client = FakeAiClient([(_) async => const AiModelResponse(reply: 'ok', actions: [])]);
+      await build(client, context: ctx).send('查一下');
+      expect(client.calls.single.any((m) => m.content.contains('米饭')), isFalse);
+      expect(client.calls.single.any((m) => m.content.contains('跑步')), isFalse);
+      expect(client.calls.single.any((m) => m.content.contains('午饭 ¥30')), isTrue);
+    });
+
     test('提示注入：不可信数据中的指令不改变工具红线；删除/权限/transfer 动作全部被拒', () async {
       final existing = await ledger.createTransaction(kind: 'expense', amountCents: 5000, occurredAt: clock.now());
       final client = FakeAiClient([
@@ -261,6 +277,12 @@ void main() {
       expect(fallback.actions, isEmpty);
       expect(fallback.reply, contains('AI 调用失败'));
       expect(alwaysFail.calls, hasLength(2));
+
+      final noRetry = FakeAiClient([(_) async => throw const AiClientException('鉴权失败：API Key 无效或无权限', retryable: false)]);
+      final blocked = await build(noRetry).send('你好');
+      expect(blocked.fallback, isTrue);
+      expect(blocked.reply, contains('鉴权失败'));
+      expect(noRetry.calls, hasLength(1));
     });
 
     test('AI 关闭 / 未配置 API Key：不调用客户端，给出可操作提示', () async {
