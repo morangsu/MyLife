@@ -327,73 +327,8 @@ extension BackupImportMergeOps on BackupService {
             ));
       }
 
-      // 审计
-      for (final j in rows('ai_audit_logs')) {
-        final type = j['entityType'] as String;
-        final oldId = j['entityId'] as int;
-        int? newId;
-        switch (type) {
-          case 'transaction':
-            newId = txnMap[oldId];
-          case 'todo':
-            newId = todoMap[oldId];
-          case 'journal':
-            newId = journalMap[oldId];
-          case 'diet':
-            newId = dietMap[oldId];
-          case 'exercise':
-            newId = exerciseMap[oldId];
-          case 'credit_card':
-            newId = cardMap[oldId];
-          case 'credit_card_bill':
-            newId = billMap[oldId];
-          case 'budget':
-            newId = oldId;
-        }
-        if (newId == null) continue;
-        await db.into(db.aiAuditLogs).insert(AiAuditLogsCompanion.insert(
-              actor: j['actor'] as String,
-              action: j['action'] as String,
-              entityType: type,
-              entityId: newId,
-              beforeJson: Value(j['beforeJson'] as String?),
-              afterJson: Value(j['afterJson'] as String?),
-              createdAt: j['createdAt'] as int,
-            ));
-      }
+      await importAuditAndSyncStatePhase(db, rows, txnMap, todoMap, journalMap, dietMap, exerciseMap, cardMap, billMap);
 
-      // 同步状态
-      for (final j in rows('sync_state')) {
-        final type = j['entityType'] as String;
-        final oldId = j['entityId'] as int;
-        int? newId;
-        switch (type) {
-          case 'transaction':
-            newId = txnMap[oldId];
-          case 'todo':
-            newId = todoMap[oldId];
-          case 'journal':
-            newId = journalMap[oldId];
-          case 'diet':
-            newId = dietMap[oldId];
-          case 'exercise':
-            newId = exerciseMap[oldId];
-          case 'credit_card':
-            newId = cardMap[oldId];
-          case 'credit_card_bill':
-            newId = billMap[oldId];
-          case 'budget':
-            newId = oldId;
-        }
-        if (newId == null) continue;
-        await db.into(db.syncStates).insert(SyncStatesCompanion.insert(
-              entityType: type,
-              entityId: newId,
-              version: j['version'] as int,
-              updatedAt: j['updatedAt'] as int,
-              tombstoneAckAt: Value(j['tombstoneAckAt'] as int?),
-            ));
-      }
 
       return '恢复完成：${txnMap.length} 条流水、${cardMap.length} 张卡、${billMap.length} 张账单、${todoMap.length} 条待办、${journalMap.length} 篇日记'
           '${dangling > 0 ? '；$dangling 条关联无法映射已置空并告警' : ''}';

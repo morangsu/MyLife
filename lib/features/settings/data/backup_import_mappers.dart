@@ -135,3 +135,84 @@ for (final j in rows('attachments')) {
       ));
 }
 }
+
+/// 备份导入：AI 审计与同步状态阶段（实体 ID 按映射重写）。
+Future<void> importAuditAndSyncStatePhase(
+  AppDatabase db,
+  List<Map<String, dynamic>> Function(String) rows,
+  Map<int, int> txnMap,
+  Map<int, int> todoMap,
+  Map<int, int> journalMap,
+  Map<int, int> dietMap,
+  Map<int, int> exerciseMap,
+  Map<int, int> cardMap,
+  Map<int, int> billMap,
+) async {
+// 审计
+for (final j in rows('ai_audit_logs')) {
+  final type = j['entityType'] as String;
+  final oldId = j['entityId'] as int;
+  int? newId;
+  switch (type) {
+    case 'transaction':
+      newId = txnMap[oldId];
+    case 'todo':
+      newId = todoMap[oldId];
+    case 'journal':
+      newId = journalMap[oldId];
+    case 'diet':
+      newId = dietMap[oldId];
+    case 'exercise':
+      newId = exerciseMap[oldId];
+    case 'credit_card':
+      newId = cardMap[oldId];
+    case 'credit_card_bill':
+      newId = billMap[oldId];
+    case 'budget':
+      newId = oldId;
+  }
+  if (newId == null) continue;
+  await db.into(db.aiAuditLogs).insert(AiAuditLogsCompanion.insert(
+        actor: j['actor'] as String,
+        action: j['action'] as String,
+        entityType: type,
+        entityId: newId,
+        beforeJson: Value(j['beforeJson'] as String?),
+        afterJson: Value(j['afterJson'] as String?),
+        createdAt: j['createdAt'] as int,
+      ));
+}
+
+// 同步状态
+for (final j in rows('sync_state')) {
+  final type = j['entityType'] as String;
+  final oldId = j['entityId'] as int;
+  int? newId;
+  switch (type) {
+    case 'transaction':
+      newId = txnMap[oldId];
+    case 'todo':
+      newId = todoMap[oldId];
+    case 'journal':
+      newId = journalMap[oldId];
+    case 'diet':
+      newId = dietMap[oldId];
+    case 'exercise':
+      newId = exerciseMap[oldId];
+    case 'credit_card':
+      newId = cardMap[oldId];
+    case 'credit_card_bill':
+      newId = billMap[oldId];
+    case 'budget':
+      newId = oldId;
+  }
+  if (newId == null) continue;
+  await db.into(db.syncStates).insert(SyncStatesCompanion.insert(
+        entityType: type,
+        entityId: newId,
+        version: j['version'] as int,
+        updatedAt: j['updatedAt'] as int,
+        tombstoneAckAt: Value(j['tombstoneAckAt'] as int?),
+      ));
+}
+}
