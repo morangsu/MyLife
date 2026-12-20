@@ -10,6 +10,7 @@ import '../data/ai_config_store.dart';
 import '../domain/ai_chat_models.dart';
 import '../domain/ai_cost.dart';
 part 'ai_chat_page_actions.dart';
+part 'ai_chat_page_send.dart';
 
 class _ChatEntry {
   final bool fromUser;
@@ -74,7 +75,7 @@ class _AiChatPageState extends State<AiChatPage> {
   }
 
   void _scrollBottom() => AiChatPageActions(this).scrollBottomImpl();
-  Future<void> _send([String? preset]) => AiChatPageActions(this).sendImpl(preset);
+  Future<void> _send([String? preset]) => AiChatPageSendActions(this).sendImpl(preset);
   void _cancel() => AiChatPageActions(this).cancelImpl();
   Future<void> _confirmPending(int index) => AiChatPageActions(this).confirmPendingImpl(index);
   Future<void> _undo(int entryIndex, int actionIndex) => AiChatPageActions(this).undoImpl(entryIndex, actionIndex);
