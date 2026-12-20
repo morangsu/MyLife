@@ -97,7 +97,7 @@ class _BillDetailPageState extends State<BillDetailPage> {
       final amount = amountCtrl.text.trim().isEmpty ? null : Money.parse(amountCtrl.text).cents;
       final min = minCtrl.text.trim().isEmpty ? null : Money.parse(minCtrl.text).cents;
       final due = dueCtrl.text.trim();
-      if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(due)) throw const FormatException('到期日格式应为 YYYY-MM-DD');
+      if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(due)) throw FormatException(AppStrings.of(context).tr('到期日格式应为 YYYY-MM-DD'));
       await s.credit.updateBill(
         id: bill.id,
         amountCents: amount,

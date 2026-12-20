@@ -140,8 +140,8 @@ class _DietEditPageState extends State<DietEditPage> {
     final raw = c.text.trim();
     if (raw.isEmpty) return null;
     final v = double.tryParse(raw);
-    if (v == null) throw FormatException('$label 请输入数字');
-    if (v < 0) throw FormatException('$label 不能为负数');
+    if (v == null) throw FormatException('$label${AppStrings.of(context).tr(' 请输入数字')}');
+    if (v < 0) throw FormatException('$label${AppStrings.of(context).tr(' 不能为负数')}');
     return v;
   }
 

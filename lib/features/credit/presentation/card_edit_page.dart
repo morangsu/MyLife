@@ -67,7 +67,7 @@ class _CreditCardEditPageState extends State<CreditCardEditPage> {
     try {
       final billing = int.tryParse(_billingCtrl.text.trim());
       final due = int.tryParse(_dueCtrl.text.trim());
-      if (billing == null || due == null) throw const FormatException('账单日 / 还款日需为 1–31 的整数');
+      if (billing == null || due == null) throw FormatException(AppStrings.of(context).tr('账单日 / 还款日需为 1–31 的整数'));
       final limit = _limitCtrl.text.trim().isEmpty ? null : Money.parse(_limitCtrl.text).cents;
       final remind = int.tryParse(_remindCtrl.text.trim()) ?? 3;
       if (widget.id == null) {

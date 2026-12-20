@@ -1067,6 +1067,10 @@ const Map<String, String> _enByZh = {
   ' · 未填营养值': ' · nutrition not filled',
   '估算消耗 = MET × 体重(': 'Estimated burn = MET × weight (',
   'kg) × 时长(小时)，可在健康设置修改体重': 'kg) × duration (hours); change weight in Health settings',
+  '到期日格式应为 YYYY-MM-DD': 'Due date must be YYYY-MM-DD',
+  '账单日 / 还款日需为 1–31 的整数': 'Billing day / due day must be integers from 1 to 31',
+  ' 请输入数字': ' must be a number',
+  ' 不能为负数': ' cannot be negative',
 };
 
 /// 轻量本地化：应用外壳、设置页、健康与信用卡页核心文案；其它页面仍使用中文，后续逐步迁移。
