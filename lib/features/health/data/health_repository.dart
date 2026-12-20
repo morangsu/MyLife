@@ -10,6 +10,7 @@ import '../domain/food_catalog.dart';
 import '../domain/health_models.dart';
 part 'health_repository_extras.dart';
 part 'health_repository_logs.dart';
+part 'health_repository_foods.dart';
 
 /// 健康模块仓储（Round 40）：本地食物库（内置 + 自定义）、饮食/运动记录、每日与 7 日汇总、目标设置。
 /// 饮食日志保存营养快照，历史不随食物库修改而改变；删除走软删（可回收站恢复）。
@@ -33,80 +34,10 @@ class HealthRepository {
 
   // ---------- 目标设置 ----------
 
-  Future<HealthTargets> loadTargets() async {
-    double? parseD(String? s) => s == null ? null : double.tryParse(s);
-    final weightRaw = parseD(await settings.get(weightKey));
-    final weight = (weightRaw ?? 60).clamp(20.0, 400.0).toDouble();
-    final target = (await settings.getInt(targetKcalKey) ?? 2000).clamp(800, 10000);
-    final heightRaw = parseD(await settings.get(heightKey));
-    final height = (heightRaw != null && heightRaw >= 100 && heightRaw <= 250) ? heightRaw : null;
-    return HealthTargets(
-      weightKg: weight,
-      targetKcal: target,
-      heightCm: height,
-      targetProteinG: parseD(await settings.get(targetProteinKey)),
-      targetCarbsG: parseD(await settings.get(targetCarbsKey)),
-      targetFatG: parseD(await settings.get(targetFatKey)),
-    );
-  }
-
-  Future<void> saveTargets(HealthTargets t) async {
-    if (t.weightKg < 20 || t.weightKg > 400) throw ArgumentError('体重需在 20–400 kg 之间');
-    if (t.targetKcal < 800 || t.targetKcal > 10000) throw ArgumentError('每日热量目标需在 800–10000 千卡之间');
-    if (t.heightCm != null && (t.heightCm! < 100 || t.heightCm! > 250)) throw ArgumentError('身高需在 100–250 cm 之间');
-    _nonNegative(t.targetProteinG, '蛋白质目标');
-    _nonNegative(t.targetCarbsG, '碳水目标');
-    _nonNegative(t.targetFatG, '脂肪目标');
-    await settings.set(weightKey, t.weightKg.toString());
-    await settings.set(targetKcalKey, '${t.targetKcal}');
-    Future<void> putNullable(String key, double? v) async {
-      if (v == null) {
-        await settings.delete(key);
-      } else {
-        await settings.set(key, v.toString());
-      }
-    }
-    await putNullable(heightKey, t.heightCm);
-    await putNullable(targetProteinKey, t.targetProteinG);
-    await putNullable(targetCarbsKey, t.targetCarbsG);
-    await putNullable(targetFatKey, t.targetFatG);
-  }
-
-  // ---------- 食物库 ----------
-
-  FoodOption _foodFromRow(Food r) => FoodOption(
-        id: r.id,
-        name: r.name,
-        brand: r.brand,
-        category: '自定义',
-        kcalPer100g: r.kcalPer100g,
-        proteinPer100g: r.proteinPer100g,
-        carbsPer100g: r.carbsPer100g,
-        fatPer100g: r.fatPer100g,
-        servingLabel: r.servingLabel,
-        servingGrams: r.servingGrams,
-      );
-
-  /// 内置 + 自定义（未删除）；[query] 按名称/品牌/分类模糊匹配。
-  Future<List<FoodOption>> listFoods({String query = ''}) async {
-    final customRows = await (db.select(db.foods)..where((f) => f.deletedAt.isNull())).get();
-    final all = <FoodOption>[...builtinFoods, ...customRows.map(_foodFromRow)];
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return all;
-    return all
-        .where((f) => f.name.toLowerCase().contains(q) || (f.brand ?? '').toLowerCase().contains(q) || f.category.toLowerCase().contains(q))
-        .toList();
-  }
-
-  /// 按名称查找（内置优先，再查自定义启用项），用于 AI 工具估算营养。
-  Future<FoodOption?> findFoodByName(String name) async {
-    final builtin = findBuiltinFoodByName(name);
-    if (builtin != null) return builtin;
-    final n = name.trim();
-    if (n.isEmpty) return null;
-    final row = await (db.select(db.foods)..where((f) => f.deletedAt.isNull() & f.name.equals(n))).getSingleOrNull();
-    return row == null ? null : _foodFromRow(row);
-  }
+  Future<HealthTargets> loadTargets() => HealthRepositoryFoods(this).loadTargetsImpl();
+  Future<void> saveTargets(HealthTargets t) => HealthRepositoryFoods(this).saveTargetsImpl(t);
+  Future<List<FoodOption>> listFoods({String query = ''}) => HealthRepositoryFoods(this).listFoodsImpl(query: query);
+  Future<FoodOption?> findFoodByName(String name) => HealthRepositoryFoods(this).findFoodByNameImpl(name);
 
   Future<int> saveCustomFood({
     int? id,
@@ -159,15 +90,7 @@ class HealthRepository {
     return id;
   }
 
-  Future<void> deleteCustomFood(int id) async {
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    await (db.update(db.foods)..where((f) => f.id.equals(id) & f.deletedAt.isNull())).write(FoodsCompanion(
-      deletedAt: Value(nowMs),
-      updatedAt: Value(nowMs),
-    ));
-  }
-
-  // ---------- 饮食记录 ----------
+  Future<void> deleteCustomFood(int id) => HealthRepositoryFoods(this).deleteCustomFoodImpl(id);
 
   Future<DietLog?> dietLogById(int id) => HealthRepositoryLogs(this).dietLogByIdImpl(id);
   Future<List<DietLog>> dietLogsForDate(String date) => HealthRepositoryLogs(this).dietLogsForDateImpl(date);
