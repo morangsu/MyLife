@@ -96,10 +96,13 @@ void main() {
     await enc.close();
 
     expect(await svc.resolveKeyOnStartup(), isNull);
-    expect(await svc.state(), DbEncryptionService.statePlain);
+    expect(await svc.state(), DbEncryptionService.stateDisabled);
     expect(await svc.isEncrypted(), isFalse);
     expect(await store.read(DbEncryptionService.keyName), isNull);
     expect(File('$dbPath.plain.tmp').existsSync(), isFalse);
+    // 显式关闭后再次启动仍保持明文
+    expect(await svc.resolveKeyOnStartup(), isNull);
+    expect(await svc.state(), DbEncryptionService.stateDisabled);
 
     final plain = AppDatabase.file(File(dbPath));
     final cats = await plain.select(plain.categories).get();
@@ -124,22 +127,62 @@ void main() {
     await db2.close();
   });
 
-  test('崩溃/异常恢复：enabling 缺副本 → 回退明文并清理残留密钥；encrypted 缺密钥 → 抛 StateError', () async {
+  test('崩溃/异常恢复：enabling 缺副本 → 清理残留并重新默认加密；encrypted 缺密钥 → 抛 StateError', () async {
     await store.write(DbEncryptionService.keyName, 'orphan-key');
     await writeState(DbEncryptionService.stateEnabling);
-    expect(await svc.resolveKeyOnStartup(), isNull);
-    expect(await svc.state(), DbEncryptionService.statePlain);
-    expect(await store.read(DbEncryptionService.keyName), isNull);
+    final recovered = await svc.resolveKeyOnStartup();
+    expect(recovered, isNotNull);
+    expect(recovered, isNot('orphan-key'));
+    expect(await svc.state(), DbEncryptionService.stateEncrypted);
+    expect(await store.read(DbEncryptionService.keyName), recovered);
 
     await writeState(DbEncryptionService.stateEncrypted);
+    await store.delete(DbEncryptionService.keyName);
     await expectLater(svc.resolveKeyOnStartup(), throwsStateError);
   });
 
-  test('明文启动走快路径：不访问安全存储（残留密钥不阻塞启动）', () async {
-    await store.write(DbEncryptionService.keyName, 'stale-key');
+  test('默认自动开启：无数据库文件时生成密钥并标记 encrypted', () async {
+    final key = await svc.resolveKeyOnStartup();
+    expect(key, isNotNull);
+    expect(await svc.state(), DbEncryptionService.stateEncrypted);
+    expect(await store.read(DbEncryptionService.keyName), key);
+    expect(await svc.isEncrypted(), isTrue);
+  });
+
+  test('已有明文数据库升级：启动自动导出加密副本并保留数据', () async {
+    final plain = AppDatabase.file(File(dbPath));
+    await plain.customStatement("INSERT INTO categories (name) VALUES ('餐饮')");
+    await plain.close();
+    await writeState(DbEncryptionService.statePlain);
+
+    final key = await svc.resolveKeyOnStartup();
+    expect(key, isNotNull);
+    expect(await svc.state(), DbEncryptionService.stateEncrypted);
+    expect(File('$dbPath.enc.tmp').existsSync(), isFalse);
+    final header = File(dbPath).openSync();
+    final bytes = header.readSync(16);
+    header.closeSync();
+    expect(bytes.first, isNot(0x53), reason: '迁移后文件头不应是明文 SQLite');
+    final enc = AppDatabase.file(File(dbPath), cipherKey: key);
+    final cats = await enc.select(enc.categories).get();
+    expect(cats.map((c) => c.name).toList(), ['餐饮']);
+    expect(await enc.cipherVersion(), contains('community'));
+    await enc.close();
+  });
+
+  test('显式关闭后保持明文且不会在下次启动自动加密', () async {
+    final key = await setupEncrypted();
+    final enc = AppDatabase.file(File(dbPath), cipherKey: key);
+    expect(await svc.prepareDisable(enc), contains('重启'));
+    await enc.close();
     expect(await svc.resolveKeyOnStartup(), isNull);
-    expect(await store.read(DbEncryptionService.keyName), 'stale-key');
-    expect(File('$dbPath.state').readAsStringSync(), DbEncryptionService.statePlain);
+    expect(await svc.state(), DbEncryptionService.stateDisabled);
+    expect(await svc.resolveKeyOnStartup(), isNull);
+    expect(await svc.state(), DbEncryptionService.stateDisabled);
+    final plain = AppDatabase.file(File(dbPath));
+    final cats = await plain.select(plain.categories).get();
+    expect(cats.map((c) => c.name).toList(), ['餐饮']);
+    await plain.close();
   });
 
   test('旧版状态从安全存储一次性迁移到状态文件', () async {

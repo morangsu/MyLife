@@ -142,7 +142,8 @@ class _DbEncryptionPageState extends State<DbEncryptionPage> {
                                   DbEncryptionService.stateEncrypted => '当前数据库以 SQLCipher 加密存储；密钥由系统安全存储（Keystore/Keychain）托管，AI 工具与云端 AI 均无法读取。',
                                   DbEncryptionService.stateEnabling => '已生成加密副本。请完全退出并重新打开 App，启动时会替换主库并启用加密。',
                                   DbEncryptionService.stateDisabling => '已生成未加密副本。请完全退出并重新打开 App，启动时会替换主库并删除密钥。',
-                                  _ => '当前数据库为明文存储。启用后数据库文件（含 -wal/-shm）整体加密。',
+                                  DbEncryptionService.stateDisabled => '已手动关闭本地加密，当前数据库为明文存储；可随时重新启用（新安装与升级默认开启加密）。',
+                                  _ => '当前数据库为明文存储（首次启动将自动启用加密）。启用后数据库文件（含 -wal/-shm）整体加密。',
                                 },
                                 style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.hint),
                               ),
@@ -170,7 +171,7 @@ class _DbEncryptionPageState extends State<DbEncryptionPage> {
                             color: t.colors.accentSoft,
                             child: Text('有待生效的切换：$_pending。请从最近任务中划掉本 App 后重新打开（不要仅返回桌面）。', style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.accentStrong)),
                           )
-                        else if (_state == DbEncryptionService.statePlain)
+                        else if (_state == DbEncryptionService.statePlain || _state == DbEncryptionService.stateDisabled)
                           FilledButton(onPressed: _busy ? null : _enable, child: Text(_busy ? '处理中…' : '启用本地加密'))
                         else
                           OutlinedButton(
@@ -194,6 +195,8 @@ class _DbEncryptionPageState extends State<DbEncryptionPage> {
       case DbEncryptionService.stateEnabling:
       case DbEncryptionService.stateDisabling:
         return const PaperBadge(label: '待重启生效', kind: BadgeKind.warn);
+      case DbEncryptionService.stateDisabled:
+        return const PaperBadge(label: '明文（已关闭）', kind: BadgeKind.neutral);
       default:
         return const PaperBadge(label: '明文', kind: BadgeKind.neutral);
     }
