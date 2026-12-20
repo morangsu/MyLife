@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
@@ -159,7 +160,7 @@ class _TransactionEditPageState extends State<TransactionEditPage> {
         context.pop();
       }
     } catch (e) {
-      final msg = e is FormatException ? '金额或日期无效：${e.message}' : '$e';
+      final msg = e is FormatException ? '${AppStrings.of(context).tr('金额或日期无效：')}${e.message}' : '$e';
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     }
   }
@@ -184,7 +185,7 @@ class _TransactionEditPageState extends State<TransactionEditPage> {
   @override
   Widget build(BuildContext context) {
     final t = PaperTheme.of(context);
-    final title = _isRefund ? '退款录入' : (_isEdit ? '编辑账目' : '记一笔');
+    final title = _isRefund ? AppStrings.of(context).tr('退款录入') : (_isEdit ? AppStrings.of(context).tr('编辑账目') : AppStrings.of(context).tr('记一笔'));
     return Scaffold(
       backgroundColor: t.colors.bg,
       body: SafeArea(
@@ -202,13 +203,13 @@ class _TransactionEditPageState extends State<TransactionEditPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('原支出', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                                Text(AppStrings.of(context).tr('原支出'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                                 const SizedBox(height: 6),
-                                Text('${_original!.note ?? '未分类'} · ${_original!.localDate}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                Text('${_original!.note ?? AppStrings.of(context).tr('未分类')} · ${_original!.localDate}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                 const SizedBox(height: 8),
                                 MoneyText('-${Money.cents(_original!.amountCents).format()}', size: 20),
                                 const Divider(height: 20),
-                                Text('退款将记为一条收入并关联原支出；原支出记录保留不变。报表提供净额视图，预算不冲减。', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                Text(AppStrings.of(context).tr('退款将记为一条收入并关联原支出；原支出记录保留不变。报表提供净额视图，预算不冲减。'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               ],
                             ),
                           ),
@@ -216,28 +217,28 @@ class _TransactionEditPageState extends State<TransactionEditPage> {
                         ],
                         if (!_isRefund && !_isEdit) ...[
                           FormFieldBox(
-                            label: '方向',
+                            label: AppStrings.of(context).tr('方向'),
                             child: Wrap(
                               spacing: 8,
                               children: [
-                                PaperPill(label: '支出', selected: _kind == 'expense', onTap: () => setState(() => _kind = 'expense')),
-                                PaperPill(label: '收入', selected: _kind == 'income', onTap: () => setState(() => _kind = 'income')),
+                                PaperPill(label: AppStrings.of(context).tr('支出'), selected: _kind == 'expense', onTap: () => setState(() => _kind = 'expense')),
+                                PaperPill(label: AppStrings.of(context).tr('收入'), selected: _kind == 'income', onTap: () => setState(() => _kind = 'income')),
                               ],
                             ),
                           ),
                         ],
                         FormFieldBox(
-                          label: _isRefund ? '退款金额' : '金额',
+                          label: _isRefund ? AppStrings.of(context).tr('退款金额') : AppStrings.of(context).tr('金额'),
                           child: TextField(
                             controller: _amountCtrl,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-                            decoration: const InputDecoration(hintText: '0.00', prefixText: '¥ ', helperText: '最多 2 位小数 · 上限 100 亿元'),
+                            decoration: InputDecoration(hintText: '0.00', prefixText: '¥ ', helperText: AppStrings.of(context).tr('最多 2 位小数 · 上限 100 亿元')),
                           ),
                         ),
                         if (!_isRefund)
                           FormFieldBox(
-                            label: '分类',
+                            label: AppStrings.of(context).tr('分类'),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -252,24 +253,24 @@ class _TransactionEditPageState extends State<TransactionEditPage> {
                                         onTap: () => setState(() => _categoryId = _categoryId == c.id ? null : c.id),
                                       ),
                                     if (_categories.isEmpty)
-                                      Text('还没有分类，先新建一个吧', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                      Text(AppStrings.of(context).tr('还没有分类，先新建一个吧'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                   ],
                                 ),
                                 const SizedBox(height: 4),
                                 TextButton.icon(
                                   onPressed: _openCategories,
                                   icon: const Icon(Icons.add, size: 16),
-                                  label: Text(_categories.isEmpty ? '新建分类' : '管理 / 新建分类'),
+                                  label: Text(_categories.isEmpty ? AppStrings.of(context).tr('新建分类') : AppStrings.of(context).tr('管理 / 新建分类')),
                                 ),
                               ],
                             ),
                           ),
                         FormFieldBox(
-                          label: '标签（逗号分隔）',
-                          child: TextField(controller: _tagsCtrl, decoration: const InputDecoration(hintText: '日常, 午饭')),
+                          label: AppStrings.of(context).tr('标签（逗号分隔）'),
+                          child: TextField(controller: _tagsCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('日常, 午饭'))),
                         ),
                         FormFieldBox(
-                          label: '日期',
+                          label: AppStrings.of(context).tr('日期'),
                           child: PaperCard(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             onTap: _pickDate,
@@ -283,8 +284,8 @@ class _TransactionEditPageState extends State<TransactionEditPage> {
                           ),
                         ),
                         FormFieldBox(
-                          label: '备注',
-                          child: TextField(controller: _noteCtrl, decoration: const InputDecoration(hintText: '添加备注（可空）')),
+                          label: AppStrings.of(context).tr('备注'),
+                          child: TextField(controller: _noteCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('添加备注（可空）'))),
                         ),
                         if (!_isEdit && !_isRefund && _kind == 'expense')
                           PaperCard(
@@ -295,8 +296,8 @@ class _TransactionEditPageState extends State<TransactionEditPage> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('设为回本项', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
-                                      Text('保存后进入回本项参数设置', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                      Text(AppStrings.of(context).tr('设为回本项'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                                      Text(AppStrings.of(context).tr('保存后进入回本项参数设置'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                     ],
                                   ),
                                 ),
@@ -316,7 +317,7 @@ class _TransactionEditPageState extends State<TransactionEditPage> {
                                   children: [
                                     Icon(Icons.add_circle_outline, size: 15, color: t.colors.accentStrong),
                                     const SizedBox(width: 6),
-                                    Text('其他支出新建', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.accentStrong)),
+                                    Text(AppStrings.of(context).tr('其他支出新建'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.colors.accentStrong)),
                                   ],
                                 ),
                                 const SizedBox(height: 8),
@@ -324,19 +325,19 @@ class _TransactionEditPageState extends State<TransactionEditPage> {
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
-                                    _quickExpenseAction(context, icon: Icons.restaurant_outlined, label: '饮食记录', onTap: () => context.push('/health/diet/new')),
-                                    _quickExpenseAction(context, icon: Icons.directions_run_outlined, label: '运动记录', onTap: () => context.push('/health/exercise/new')),
-                                    _quickExpenseAction(context, icon: Icons.camera_alt_outlined, label: '拍照记账', onTap: () => context.push('/ocr')),
-                                    _quickExpenseAction(context, icon: Icons.auto_awesome_outlined, label: 'AI 记账', onTap: () => context.push('/ai')),
-                                    _quickExpenseAction(context, icon: Icons.subscriptions_outlined, label: '订阅', onTap: () => context.push('/subscriptions/new')),
-                                    _quickExpenseAction(context, icon: Icons.shield_outlined, label: '保险', onTap: () => context.push('/insurance/new')),
+                                    _quickExpenseAction(context, icon: Icons.restaurant_outlined, label: AppStrings.of(context).tr('饮食记录'), onTap: () => context.push('/health/diet/new')),
+                                    _quickExpenseAction(context, icon: Icons.directions_run_outlined, label: AppStrings.of(context).tr('运动记录'), onTap: () => context.push('/health/exercise/new')),
+                                    _quickExpenseAction(context, icon: Icons.camera_alt_outlined, label: AppStrings.of(context).tr('拍照记账'), onTap: () => context.push('/ocr')),
+                                    _quickExpenseAction(context, icon: Icons.auto_awesome_outlined, label: AppStrings.of(context).tr('AI 记账'), onTap: () => context.push('/ai')),
+                                    _quickExpenseAction(context, icon: Icons.subscriptions_outlined, label: AppStrings.of(context).tr('订阅'), onTap: () => context.push('/subscriptions/new')),
+                                    _quickExpenseAction(context, icon: Icons.shield_outlined, label: AppStrings.of(context).tr('保险'), onTap: () => context.push('/insurance/new')),
                                   ],
                                 ),
                               ],
                             ),
                           ),
                         const SizedBox(height: 12),
-                        FilledButton(onPressed: _save, child: Text(_isRefund ? '确认退款' : '保存')),
+                        FilledButton(onPressed: _save, child: Text(_isRefund ? AppStrings.of(context).tr('确认退款') : AppStrings.of(context).tr('保存'))),
                       ],
                     ),
             ),

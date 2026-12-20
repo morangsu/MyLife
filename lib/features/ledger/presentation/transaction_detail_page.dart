@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
@@ -93,14 +94,14 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除这笔账目？'),
-        content: const Text('删除后进入回收站，30 天后物理删除。'),
+        title: Text(AppStrings.of(context).tr('删除这笔账目？')),
+        content: Text(AppStrings.of(context).tr('删除后进入回收站，30 天后物理删除。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(AppStrings.of(context).tr('删除')),
           ),
         ],
       ),
@@ -127,12 +128,12 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
             if (data == null) {
               return Column(
                 children: [
-                  const PageHeader(title: '账目详情', showBack: true),
+                  PageHeader(title: AppStrings.of(context).tr('账目详情'), showBack: true),
                   Expanded(
                     child: EmptyState(
-                      title: '账目不存在',
+                      title: AppStrings.of(context).tr('账目不存在'),
                       icon: Icons.receipt_long_outlined,
-                      action: FilledButton(onPressed: () => context.pop(), child: const Text('返回')),
+                      action: FilledButton(onPressed: () => context.pop(), child: Text(AppStrings.of(context).tr('返回'))),
                     ),
                   ),
                 ],
@@ -148,13 +149,13 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
             return Column(
               children: [
                 PageHeader(
-                  title: '账目详情',
+                  title: AppStrings.of(context).tr('账目详情'),
                   showBack: true,
                   actions: [
                     IconButton(
                       onPressed: () => context.push('/ledger/${txn.id}/edit'),
                       icon: const Icon(Icons.edit_outlined),
-                      tooltip: '编辑',
+                      tooltip: AppStrings.of(context).tr('编辑'),
                     ),
                   ],
                 ),
@@ -170,14 +171,14 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                               children: [
                                 PaperBadge(label: _kindLabel(txn.kind), kind: isTransfer ? BadgeKind.neutral : BadgeKind.accent),
                                 PaperBadge(label: _sourceLabel(txn.source), kind: txn.source == 'ai' ? BadgeKind.accent : BadgeKind.neutral),
-                                if (txn.aiGenerated) const PaperBadge(label: 'AI 生成', kind: BadgeKind.accent),
+                                if (txn.aiGenerated) PaperBadge(label: AppStrings.of(context).tr('AI 生成'), kind: BadgeKind.accent),
                               ],
                             ),
                             const SizedBox(height: 10),
                             MoneyText('$sign${money.format()}', size: 34, color: amountColor),
                             const SizedBox(height: 4),
                             Text(
-                              '${data.categoryName ?? (isTransfer ? '信用卡还款' : '未分类')} · ${localDate(time)} ${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
+                              '${data.categoryName ?? (isTransfer ? AppStrings.of(context).tr('信用卡还款') : AppStrings.of(context).tr('未分类'))} · ${localDate(time)} ${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
                               style: TextStyle(fontSize: 12, color: t.colors.hint),
                             ),
                           ],
@@ -187,12 +188,12 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                       PaperCard(
                         child: Column(
                           children: [
-                            _kv(t, '分类', data.categoryName ?? (isTransfer ? '—' : '未分类')),
-                            _kv(t, '标签', tags.isEmpty ? '—' : tags.map((e) => '#$e').join(' ')),
-                            _kv(t, '备注', txn.note ?? '—'),
-                            _kv(t, '来源', _sourceLabel(txn.source)),
-                            if (txn.kind == 'expense') _kv(t, '已退合计', Money.cents(data.refundedCents).format(symbol: true)),
-                            _kv(t, '记录时间', '${localDate(DateTime.fromMillisecondsSinceEpoch(txn.createdAt))}'),
+                            _kv(t, AppStrings.of(context).tr('分类'), data.categoryName ?? (isTransfer ? '—' : AppStrings.of(context).tr('未分类'))),
+                            _kv(t, AppStrings.of(context).tr('标签'), tags.isEmpty ? '—' : tags.map((e) => '#$e').join(' ')),
+                            _kv(t, AppStrings.of(context).tr('备注'), txn.note ?? '—'),
+                            _kv(t, AppStrings.of(context).tr('来源'), AppStrings.of(context).tr(_sourceLabel(txn.source))),
+                            if (txn.kind == 'expense') _kv(t, AppStrings.of(context).tr('已退合计'), Money.cents(data.refundedCents).format(symbol: true)),
+                            _kv(t, AppStrings.of(context).tr('记录时间'), '${localDate(DateTime.fromMillisecondsSinceEpoch(txn.createdAt))}'),
                           ],
                         ),
                       ),
@@ -203,7 +204,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                           child: OutlinedButton.icon(
                             onPressed: () => context.push('/repayment/${txn.id}'),
                             icon: const Icon(Icons.autorenew, size: 16),
-                            label: const Text('查看回本进度'),
+                            label: Text(AppStrings.of(context).tr('查看回本进度')),
                           ),
                         ),
                       if (data.invoice != null)
@@ -213,11 +214,11 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('发票信息', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                                Text(AppStrings.of(context).tr('发票信息'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                                 const SizedBox(height: 6),
-                                _kv(t, '发票号', data.invoice!.invoiceNo ?? '—'),
-                                _kv(t, '销售方', data.invoice!.seller ?? '—'),
-                                _kv(t, '图片', data.invoice!.imagePath ?? '—'),
+                                _kv(t, AppStrings.of(context).tr('发票号'), data.invoice!.invoiceNo ?? '—'),
+                                _kv(t, AppStrings.of(context).tr('销售方'), data.invoice!.seller ?? '—'),
+                                _kv(t, AppStrings.of(context).tr('图片'), data.invoice!.imagePath ?? '—'),
                               ],
                             ),
                           ),
@@ -234,7 +235,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('相似流水推荐', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                                    Text(AppStrings.of(context).tr('相似流水推荐'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                                     const SizedBox(height: 6),
                                     for (final h in hits)
                                       InkWell(
@@ -259,14 +260,14 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                       if (txn.kind == 'expense') ...[
                         FilledButton(
                           onPressed: () => context.push('/ledger/${txn.id}/refund'),
-                          child: const Text('退款'),
+                          child: Text(AppStrings.of(context).tr('退款')),
                         ),
                         const SizedBox(height: 8),
                       ],
                       OutlinedButton(
                         onPressed: _delete,
                         style: OutlinedButton.styleFrom(foregroundColor: t.colors.danger),
-                        child: const Text('删除（进回收站）'),
+                        child: Text(AppStrings.of(context).tr('删除（进回收站）')),
                       ),
                     ],
                   ),
