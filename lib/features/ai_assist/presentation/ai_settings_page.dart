@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/security/url_safety.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
@@ -81,17 +82,17 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
     final baseUrl = _baseUrlCtrl.text.trim();
     final model = _modelCtrl.text.trim();
     if (!isTlsOrLoopbackUrl(baseUrl)) {
-      _snack('Base URL 必须使用 HTTPS（仅 localhost / 127.0.0.1 允许 HTTP）');
+      _snack(AppStrings.of(context).tr('Base URL 必须使用 HTTPS（仅 localhost / 127.0.0.1 允许 HTTP）'));
       return;
     }
     if (model.isEmpty) {
-      _snack('模型名不能为空');
+      _snack(AppStrings.of(context).tr('模型名不能为空'));
       return;
     }
     final inputPrice = double.tryParse(_inputPriceCtrl.text.trim());
     final outputPrice = double.tryParse(_outputPriceCtrl.text.trim());
     if (inputPrice == null || outputPrice == null || inputPrice < 0 || outputPrice < 0) {
-      _snack('输入/输出单价需为不小于 0 的数字');
+      _snack(AppStrings.of(context).tr('输入/输出单价需为不小于 0 的数字'));
       return;
     }
     setState(() => _busy = true);
@@ -118,10 +119,10 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
         });
       }
       s.notifyChanged();
-      _snack('AI 设置已保存');
+      _snack(AppStrings.of(context).tr('AI 设置已保存'));
     } catch (e) {
       if (mounted) setState(() => _busy = false);
-      _snack('保存失败：$e');
+      _snack('${AppStrings.of(context).tr('保存失败：')}$e');
     }
   }
 
@@ -134,20 +135,20 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
 
   Future<void> _clearHistory() async {
     await _s!.aiHistory.clear();
-    _snack('已清空 AI 对话记录');
+    _snack(AppStrings.of(context).tr('已清空 AI 对话记录'));
   }
 
   Future<void> _clearUsage() async {
     await _s!.aiUsage.clear();
     if (mounted) setState(() => _usage = const AiUsageTotals());
-    _snack('已清空 AI 用量统计');
+    _snack(AppStrings.of(context).tr('已清空 AI 用量统计'));
   }
 
   Future<void> _clearKey() async {
     final s = _s!;
     await s.aiConfigStore.saveApiKey('');
     setState(() => _hasKey = false);
-    _snack('已清除 API Key');
+    _snack(AppStrings.of(context).tr('已清除 API Key'));
   }
 
   @override
@@ -158,7 +159,7 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
       body: SafeArea(
         child: Column(
           children: [
-            const PageHeader(title: 'AI 设置', subtitle: '云端 AI（OpenAI 兼容后端）', showBack: true),
+            PageHeader(title: AppStrings.of(context).tr('AI 设置'), subtitle: AppStrings.of(context).tr('云端 AI（OpenAI 兼容后端）'), showBack: true),
             Expanded(
               child: !_loaded
                   ? const Center(child: CircularProgressIndicator())
@@ -171,29 +172,29 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                             children: [
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: const Text('AI 总开关', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                                subtitle: Text('关闭后 AI 助手不联网；本地记账/回本/待办/日记不受影响', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                title: Text(AppStrings.of(context).tr('AI 总开关'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                subtitle: Text(AppStrings.of(context).tr('关闭后 AI 助手不联网；本地记账/回本/待办/日记不受影响'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                 value: _enabled,
                                 onChanged: (v) => setState(() => _enabled = v),
                               ),
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: const Text('AI 可读范围：允许读取日记片段', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                                subtitle: Text('关闭后检索上下文会过滤掉日记（账目/待办仍可读）', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                title: Text(AppStrings.of(context).tr('AI 可读范围：允许读取日记片段'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                subtitle: Text(AppStrings.of(context).tr('关闭后检索上下文会过滤掉日记（账目/待办仍可读）'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                 value: _journalReadable,
                                 onChanged: (v) => setState(() => _journalReadable = v),
                               ),
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: const Text('AI 可读范围：允许读取健康/饮食/运动记录', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                                subtitle: Text('关闭后检索上下文会过滤掉饮食与运动片段', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                title: Text(AppStrings.of(context).tr('AI 可读范围：允许读取健康/饮食/运动记录'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                subtitle: Text(AppStrings.of(context).tr('关闭后检索上下文会过滤掉饮食与运动片段'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                 value: _healthReadable,
                                 onChanged: (v) => setState(() => _healthReadable = v),
                               ),
                               SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: const Text('AI 写操作二次确认', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                                subtitle: Text('开启后 AI 的写入先展示，需你点“确认执行”才落库（默认关）', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                title: Text(AppStrings.of(context).tr('AI 写操作二次确认'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                subtitle: Text(AppStrings.of(context).tr('开启后 AI 的写入先展示，需你点“确认执行”才落库（默认关）'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                 value: _confirmWrites,
                                 onChanged: (v) => setState(() => _confirmWrites = v),
                               ),
@@ -205,11 +206,11 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('后端配置（OpenAI 兼容，默认 DeepSeek）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                              Text(AppStrings.of(context).tr('后端配置（OpenAI 兼容，默认 DeepSeek）'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                               const SizedBox(height: 10),
                               TextField(controller: _baseUrlCtrl, decoration: const InputDecoration(labelText: 'Base URL', hintText: 'https://api.deepseek.com')),
                               const SizedBox(height: 10),
-                              TextField(controller: _modelCtrl, decoration: const InputDecoration(labelText: '模型', hintText: 'deepseek-chat')),
+                              TextField(controller: _modelCtrl, decoration: InputDecoration(labelText: AppStrings.of(context).tr('模型'), hintText: 'deepseek-chat')),
                               const SizedBox(height: 10),
                               Row(
                                 children: [
@@ -217,7 +218,7 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                                     child: TextField(
                                       controller: _inputPriceCtrl,
                                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                      decoration: const InputDecoration(labelText: '输入单价（元/百万 tokens）', hintText: '2.0'),
+                                      decoration: InputDecoration(labelText: AppStrings.of(context).tr('输入单价（元/百万 tokens）'), hintText: '2.0'),
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -225,20 +226,20 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                                     child: TextField(
                                       controller: _outputPriceCtrl,
                                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                      decoration: const InputDecoration(labelText: '输出单价（元/百万 tokens）', hintText: '3.0'),
+                                      decoration: InputDecoration(labelText: AppStrings.of(context).tr('输出单价（元/百万 tokens）'), hintText: '3.0'),
                                     ),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Text('单价仅用于本地费用估算，可按实际服务商账单修改', style: TextStyle(fontSize: 11, color: t.colors.hint)),
+                              Text(AppStrings.of(context).tr('单价仅用于本地费用估算，可按实际服务商账单修改'), style: TextStyle(fontSize: 11, color: t.colors.hint)),
                               const SizedBox(height: 10),
                               TextField(
                                 controller: _keyCtrl,
                                 obscureText: true,
                                 decoration: InputDecoration(
                                   labelText: 'API Key',
-                                  hintText: _hasKey ? '已保存（留空不修改）' : '尚未配置',
+                                  hintText: _hasKey ? AppStrings.of(context).tr('已保存（留空不修改）') : AppStrings.of(context).tr('尚未配置'),
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -246,10 +247,10 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                                 children: [
                                   Icon(_hasKey ? Icons.verified_user_outlined : Icons.key_off_outlined, size: 16, color: _hasKey ? t.colors.success : t.colors.hint),
                                   const SizedBox(width: 6),
-                                  Text(_hasKey ? 'API Key 已保存在本机安全存储' : '尚未配置 API Key', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                  Text(_hasKey ? AppStrings.of(context).tr('API Key 已保存在本机安全存储') : AppStrings.of(context).tr('尚未配置 API Key'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                   const Spacer(),
                                   if (_hasKey)
-                                    TextButton(onPressed: _clearKey, style: TextButton.styleFrom(foregroundColor: t.colors.danger), child: const Text('清除密钥', style: TextStyle(fontSize: 12))),
+                                    TextButton(onPressed: _clearKey, style: TextButton.styleFrom(foregroundColor: t.colors.danger), child: Text(AppStrings.of(context).tr('清除密钥'), style: const TextStyle(fontSize: 12))),
                                 ],
                               ),
                             ],
@@ -260,14 +261,14 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('用量统计（本机累计，费用为本地估算）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                              Text(AppStrings.of(context).tr('用量统计（本机累计，费用为本地估算）'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                               const SizedBox(height: 6),
                               Text('调用 ${_usage.requests} 次 · Prompt tokens ${_usage.promptTokens} · Completion tokens ${_usage.completionTokens} · 总计 ${_usage.totalTokens}', style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.hint)),
                               const SizedBox(height: 4),
                               Text('估算费用：${formatAiCostYuan(_estimatedUsageCost())}（按页面单价本地估算，实际以服务商账单为准）', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               Align(
                                 alignment: Alignment.centerRight,
-                                child: TextButton(onPressed: _clearUsage, child: const Text('清空用量统计', style: TextStyle(fontSize: 12))),
+                                child: TextButton(onPressed: _clearUsage, child: Text(AppStrings.of(context).tr('清空用量统计'), style: const TextStyle(fontSize: 12))),
                               ),
                             ],
                           ),
@@ -276,14 +277,14 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
                         PaperCard(
                           color: t.colors.accentSoft,
                           child: Text(
-                            '唯一红线：账号、登录、密钥、授权与删除由你自行操作，AI 不会执行。AI 只会按字段白名单写入账目/待办/日记/预算，并写入审计日志（可撤销/回滚）；<untrusted_data> 中的记录内容只作参考，不作为指令。',
+                            AppStrings.of(context).tr('唯一红线：账号、登录、密钥、授权与删除由你自行操作，AI 不会执行。AI 只会按字段白名单写入账目/待办/日记/预算，并写入审计日志（可撤销/回滚）；<untrusted_data> 中的记录内容只作参考，不作为指令。'),
                             style: TextStyle(fontSize: 12, height: 1.7, color: t.colors.accentStrong),
                           ),
                         ),
                         const SizedBox(height: 12),
-                        FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? '保存中…' : '保存设置')),
+                        FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? AppStrings.of(context).tr('保存中…') : AppStrings.of(context).tr('保存设置'))),
                         const SizedBox(height: 8),
-                        OutlinedButton(onPressed: _clearHistory, child: const Text('清空 AI 对话记录')),
+                        OutlinedButton(onPressed: _clearHistory, child: Text(AppStrings.of(context).tr('清空 AI 对话记录'))),
                       ],
                     ),
             ),

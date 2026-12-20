@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/tokens.dart';
@@ -76,12 +77,12 @@ class _AiAuditPageState extends State<AiAuditPage> {
         builder: (ctx, setLocal) {
           final t = PaperTheme.of(ctx);
           return AlertDialog(
-            title: const Text('内容已被修改'),
+            title: Text(AppStrings.of(context).tr('内容已被修改')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('该内容在 AI 写入后已被修改，可选部分回滚或放弃；未被后续修改的字段仍可恢复。', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                Text(AppStrings.of(context).tr('该内容在 AI 写入后已被修改，可选部分回滚或放弃；未被后续修改的字段仍可恢复。'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                 const SizedBox(height: 10),
                 for (final f in restorable)
                   CheckboxListTile(
@@ -94,8 +95,8 @@ class _AiAuditPageState extends State<AiAuditPage> {
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, null), child: const Text('放弃')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, chosen.toList()), child: const Text('部分回滚')),
+              TextButton(onPressed: () => Navigator.pop(ctx, null), child: Text(AppStrings.of(context).tr('放弃'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, chosen.toList()), child: Text(AppStrings.of(context).tr('部分回滚'))),
             ],
           );
         },
@@ -125,7 +126,7 @@ class _AiAuditPageState extends State<AiAuditPage> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppStrings.of(context).tr('关闭'))),
         ],
       ),
     );
@@ -148,21 +149,21 @@ class _AiAuditPageState extends State<AiAuditPage> {
       body: SafeArea(
         child: Column(
           children: [
-            const PageHeader(title: 'AI 审计日志', subtitle: '记录 AI 的每次写入，可追溯、可回滚', showBack: true),
+            PageHeader(title: AppStrings.of(context).tr('AI 审计日志'), subtitle: AppStrings.of(context).tr('记录 AI 的每次写入，可追溯、可回滚'), showBack: true),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final item in const [
-                    (null, '全部实体'),
-                    ('transaction', '账目'),
-                    ('journal', '日记'),
-                    ('todo', '待办'),
-                    ('diet', '饮食'),
-                    ('exercise', '运动'),
-                    ('budget', '预算'),
+                  for (final item in [
+                    (null, AppStrings.of(context).tr('全部实体')),
+                    ('transaction', AppStrings.of(context).tr('账目')),
+                    ('journal', AppStrings.of(context).tr('日记')),
+                    ('todo', AppStrings.of(context).tr('待办')),
+                    ('diet', AppStrings.of(context).tr('饮食')),
+                    ('exercise', AppStrings.of(context).tr('运动')),
+                    ('budget', AppStrings.of(context).tr('预算')),
                   ])
                     PaperPill(
                       label: item.$2,
@@ -182,7 +183,7 @@ class _AiAuditPageState extends State<AiAuditPage> {
               child: Wrap(
                 spacing: 8,
                 children: [
-                  for (final item in const [(null, '全部动作'), ('create', 'create'), ('update', 'update')])
+                  for (final item in [(null, AppStrings.of(context).tr('全部动作')), ('create', 'create'), ('update', 'update')])
                     PaperPill(
                       label: item.$2,
                       selected: _action == item.$1,
@@ -205,9 +206,9 @@ class _AiAuditPageState extends State<AiAuditPage> {
                   }
                   final list = snap.data!;
                   if (list.isEmpty) {
-                    return const EmptyState(
-                      title: '还没有 AI 写入记录',
-                      hint: 'AI 记账、写日记、改待办等操作会记录在这里',
+                    return EmptyState(
+                      title: AppStrings.of(context).tr('还没有 AI 写入记录'),
+                      hint: AppStrings.of(context).tr('AI 记账、写日记、改待办等操作会记录在这里'),
                       icon: Icons.history,
                     );
                   }
@@ -244,7 +245,7 @@ class _AiAuditPageState extends State<AiAuditPage> {
                                 const Spacer(),
                                 TextButton(
                                   onPressed: a.actor == 'ai' ? () => _rollback(a) : null,
-                                  child: Text('回滚', style: TextStyle(fontSize: 12, color: a.actor == 'ai' ? t.colors.accentStrong : t.colors.hint)),
+                                  child: Text(AppStrings.of(context).tr('回滚'), style: TextStyle(fontSize: 12, color: a.actor == 'ai' ? t.colors.accentStrong : t.colors.hint)),
                                 ),
                               ],
                             ),
