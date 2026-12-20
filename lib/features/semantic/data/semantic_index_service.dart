@@ -15,6 +15,7 @@ import '../domain/embedder.dart';
 part 'semantic_index_service_indexing.dart';
 part 'semantic_index_service_search.dart';
 part 'semantic_index_service_api.dart';
+part 'semantic_index_service_math.dart';
 
 /// 语义索引与检索（§5.5 / §6.3）：
 /// - 索引三模块实体（transaction / todo / journal）文本 chunk → BGE 向量 → embeddings 表（float32 BLOB，512 维）
@@ -59,89 +60,11 @@ class SemanticIndexService {
   Future<List<SemanticHit>> _searchWithDartFallback(List<double> qvec, {required int limit, required double minScore, Set<String>? entityTypes, String? excludeKey}) => SemanticIndexSearch(this).searchWithDartFallbackImpl(qvec, limit: limit, minScore: minScore, entityTypes: entityTypes, excludeKey: excludeKey);
   Future<List<SemanticHit>> _searchWithSqlVector(List<double> qvec, {required int limit, required double minScore, Set<String>? entityTypes, String? excludeKey}) => SemanticIndexSearch(this).searchWithSqlVectorImpl(qvec, limit: limit, minScore: minScore, entityTypes: entityTypes, excludeKey: excludeKey);
 
-  static Uint8List f32ToBytes(List<double> v) {
-    final data = ByteData(v.length * 4);
-    for (var i = 0; i < v.length; i++) {
-      data.setFloat32(i * 4, v[i], Endian.little);
-    }
-    return data.buffer.asUint8List();
-  }
+  static Uint8List f32ToBytes(List<double> v) => f32ToBytesImpl(v);
 
-  static List<double> f32FromBytes(Uint8List bytes) {
-    final data = ByteData.sublistView(bytes);
-    final n = bytes.length ~/ 4;
-    final out = List<double>.filled(n, 0);
-    for (var i = 0; i < n; i++) {
-      out[i] = data.getFloat32(i * 4, Endian.little);
-    }
-    return out;
-  }
+  static List<double> f32FromBytes(Uint8List bytes) => f32FromBytesImpl(bytes);
 
   /// 余弦相似度（兼容未归一化向量）。
-  static double cosine(List<double> a, List<double> b) {
-    final n = a.length < b.length ? a.length : b.length;
-    var dot = 0.0, na = 0.0, nb = 0.0;
-    for (var i = 0; i < n; i++) {
-      dot += a[i] * b[i];
-      na += a[i] * a[i];
-      nb += b[i] * b[i];
-    }
-    if (na <= 0 || nb <= 0) return 0;
-    return dot / (math.sqrt(na) * math.sqrt(nb));
-  }
-}
-
-/// 纯函数：Dart 余弦回退扫描（可在后台 isolate 执行）。
-/// 返回每个实体最高分 chunk，按分数降序，最多 [limit] 条；元素为 [key, chunkText, score]。
-List<List<Object>> scanEmbeddingCandidates({
-  required List<double> qvec,
-  required List<Uint8List> vectors,
-  required List<String> keys,
-  required List<String> texts,
-  required int limit,
-  required double minScore,
-}) {
-  var qNormSq = 0.0;
-  for (final q in qvec) {
-    qNormSq += q * q;
-  }
-  final bestScore = <String, double>{};
-  final bestText = <String, String>{};
-  final bestOrder = <String, int>{};
-  final order = <String>[];
-  final n = vectors.length;
-  for (var i = 0; i < n; i++) {
-    final bytes = vectors[i];
-    final bd = ByteData.sublistView(bytes);
-    final dim = bytes.length ~/ 4;
-    final m = dim < qvec.length ? dim : qvec.length;
-    var dot = 0.0, nb = 0.0;
-    for (var j = 0; j < m; j++) {
-      final b = bd.getFloat32(j * 4, Endian.little);
-      dot += qvec[j] * b;
-      nb += b * b;
-    }
-    final score = (qNormSq <= 0 || nb <= 0) ? 0.0 : dot / (math.sqrt(qNormSq) * math.sqrt(nb));
-    if (score < minScore) continue;
-    final key = keys[i];
-    final prev = bestScore[key];
-    if (prev == null) {
-      bestScore[key] = score;
-      bestText[key] = texts[i];
-      bestOrder[key] = order.length;
-      order.add(key);
-    } else if (score > prev) {
-      bestScore[key] = score;
-      bestText[key] = texts[i];
-    }
-  }
-  order.sort((a, b) {
-    final c = bestScore[b]!.compareTo(bestScore[a]!);
-    if (c != 0) return c;
-    return bestOrder[a]!.compareTo(bestOrder[b]!);
-  });
-  return [
-    for (final k in order.take(limit)) <Object>[k, bestText[k]!, bestScore[k]!],
-  ];
+  static double cosine(List<double> a, List<double> b) => cosineImpl(a, b);
 }
 

@@ -13,6 +13,7 @@ import '../../attachments/data/attachment_service.dart';
 import 'backup_codec.dart';
 
 part 'backup_service_export.dart';
+part 'backup_service_export_data.dart';
 part 'backup_service_import_merge.dart';
 part 'backup_service_merge.dart';
 part 'backup_import_mappers.dart';
