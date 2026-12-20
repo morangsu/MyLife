@@ -10,6 +10,7 @@ import '../../../core/tags/tag_service.dart';
 part 'ledger_repository_helpers.dart';
 part 'ledger_repository_budget.dart';
 part 'ledger_repository_queries.dart';
+part 'ledger_repository_refunds.dart';
 
 /// 预算提醒事件（去抖新增时产生）。
 class BudgetAlertEvent {
@@ -199,62 +200,6 @@ class LedgerRepository {
   /// 软删除（进入回收站）。
   Future<void> softDeleteTransaction(int id) => LedgerRepositoryQueries(this).softDeleteTransactionImpl(id);
   Future<void> restoreTransaction(int id) => LedgerRepositoryQueries(this).restoreTransactionImpl(id);
-  Future<int> createRefund({
-    required int originalId,
-    required int amountCents,
-    required DateTime occurredAt,
-    String? note,
-  }) async {
-    Money.cents(amountCents);
-    final nowMs = clock.now().millisecondsSinceEpoch;
-    final createdId = await db.transaction(() async {
-      final orig = await getById(originalId);
-      if (orig == null || orig.deletedAt != null) throw StateError('原支出不存在');
-      if (orig.kind != 'expense') throw StateError('只能对支出退款');
-      final refunds = await (db.select(db.transactions)
-            ..where((t) =>
-                t.refundOfId.equals(originalId) &
-                t.deletedAt.isNull() &
-                t.kind.equals('income')))
-          .get();
-      final refunded = refunds.fold<int>(0, (a, b) => a + b.amountCents);
-      if (amountCents > orig.amountCents - refunded) {
-        throw StateError('退款额不可超过剩余可退');
-      }
-      final id = await db.into(db.transactions).insert(TransactionsCompanion.insert(
-            kind: 'income',
-            amountCents: amountCents,
-            occurredAt: occurredAt.millisecondsSinceEpoch,
-            localDate: localDate(occurredAt),
-            refundOfId: Value(originalId),
-            note: Value(note),
-            createdAt: nowMs,
-            updatedAt: nowMs,
-          ));
-      await _audit(
-        actor: 'user',
-        action: 'create',
-        entityType: 'transaction',
-        entityId: id,
-        after: jsonEncode({'refund_of_id': originalId, 'amount_cents': amountCents}),
-      );
-      return id;
-    });
-    scheduleMicrotask(() => onEmbeddingNeeded?.call('transaction', createdId));
-    return createdId;
-  }
-
-  /// 已退合计（含被删退款不参与）。
-  Future<int> refundedTotal(int originalId) async {
-    final rows = await (db.select(db.transactions)
-          ..where((t) =>
-              t.refundOfId.equals(originalId) & t.deletedAt.isNull() & t.kind.equals('income')))
-        .get();
-    return rows.fold<int>(0, (a, b) => a + b.amountCents);
-  }
-
-  // ---------- 统计 / 报表 ----------
-
   Stream<List<Category>> watchCategories({bool includeArchived = false}) => LedgerRepositoryHelpers(this).watchCategoriesImpl(includeArchived: includeArchived);
   Future<LedgerSummary> summaryForMonth(String month) => LedgerRepositoryHelpers(this).summaryForMonthImpl(month);
   Future<Map<int?, int>> expenseByCategory(String month) => LedgerRepositoryHelpers(this).expenseByCategoryImpl(month);
@@ -271,6 +216,8 @@ class LedgerRepository {
   Future<void> deleteBudget(int id) => LedgerRepositoryBudget(this).deleteBudgetImpl(id);
   Future<List<BudgetAlertEvent>> checkBudgetAlerts(String month) => LedgerRepositoryBudget(this).checkBudgetAlertsImpl(month);
   Future<List<BudgetAlertEvent>> _checkBudgetAlerts(String month) => LedgerRepositoryBudget(this).checkBudgetAlertsInternalImpl(month);
+  Future<int> createRefund({required int originalId, required int amountCents, required DateTime occurredAt, String? note}) => LedgerRepositoryRefunds(this).createRefundImpl(originalId: originalId, amountCents: amountCents, occurredAt: occurredAt, note: note);
+  Future<int> refundedTotal(int originalId) => LedgerRepositoryRefunds(this).refundedTotalImpl(originalId);
 
   Future<void> _audit({
     required String actor,
