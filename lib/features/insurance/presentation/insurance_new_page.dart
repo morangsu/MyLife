@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
@@ -79,7 +80,7 @@ class _InsuranceNewPageState extends State<InsuranceNewPage> {
     try {
       premium = Money.parse(_amountCtrl.text);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('保费无效：$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppStrings.of(context).tr('保费无效：')}$e')));
       return;
     }
     int? coverage;
@@ -87,7 +88,7 @@ class _InsuranceNewPageState extends State<InsuranceNewPage> {
       try {
         coverage = Money.parse(_coverageCtrl.text).cents;
       } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('保额无效：$e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppStrings.of(context).tr('保额无效：')}$e')));
         return;
       }
     }
@@ -108,7 +109,7 @@ class _InsuranceNewPageState extends State<InsuranceNewPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('保存失败：$e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppStrings.of(context).tr('保存失败：')}$e')));
       }
     }
   }
@@ -123,7 +124,7 @@ class _InsuranceNewPageState extends State<InsuranceNewPage> {
           children: [
             Icon(Icons.calendar_today_outlined, size: 16, color: t.colors.text3),
             const SizedBox(width: 8),
-            Expanded(child: Text(value == null ? '未填写' : localDate(value), style: TextStyle(fontSize: 14, color: value == null ? t.colors.hint : t.colors.text))),
+            Expanded(child: Text(value == null ? AppStrings.of(context).tr('未填写') : localDate(value), style: TextStyle(fontSize: 14, color: value == null ? t.colors.hint : t.colors.text))),
             if (value != null && onClear != null)
               InkWell(onTap: onClear, child: Icon(Icons.close, size: 18, color: t.colors.text3)),
           ],
@@ -140,34 +141,34 @@ class _InsuranceNewPageState extends State<InsuranceNewPage> {
       body: SafeArea(
         child: Column(
           children: [
-            const PageHeader(title: '新增保险', showBack: true),
+            PageHeader(title: AppStrings.of(context).tr('新增保险'), showBack: true),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
                 children: [
-                  FormFieldBox(label: '名称 / 备注', child: TextField(controller: _noteCtrl, decoration: const InputDecoration(hintText: '例如：百万医疗险'))),
+                  FormFieldBox(label: AppStrings.of(context).tr('名称 / 备注'), child: TextField(controller: _noteCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如：百万医疗险')))),
                   FormFieldBox(
-                    label: '保费（计入支出）',
+                    label: AppStrings.of(context).tr('保费（计入支出）'),
                     child: TextField(
                       controller: _amountCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(hintText: '0.00', prefixText: '¥ '),
                     ),
                   ),
-                  FormFieldBox(label: '保险公司', child: TextField(controller: _insurerCtrl, decoration: const InputDecoration(hintText: '例如：某某保险'))),
-                  FormFieldBox(label: '保单号', child: TextField(controller: _policyCtrl, decoration: const InputDecoration(hintText: '可空'))),
+                  FormFieldBox(label: AppStrings.of(context).tr('保险公司'), child: TextField(controller: _insurerCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('例如：某某保险')))),
+                  FormFieldBox(label: AppStrings.of(context).tr('保单号'), child: TextField(controller: _policyCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('可空')))),
                   FormFieldBox(
-                    label: '保额（可选）',
+                    label: AppStrings.of(context).tr('保额（可选）'),
                     child: TextField(
                       controller: _coverageCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(hintText: '0.00', prefixText: '¥ '),
                     ),
                   ),
-                  _dateRow(t, '保障开始日期（可选）', _start, () => _pickDate(start: true), () => setState(() => _start = null)),
-                  _dateRow(t, '保障结束日期（可选）', _end, () => _pickDate(start: false), () => setState(() => _end = null)),
+                  _dateRow(t, AppStrings.of(context).tr('保障开始日期（可选）'), _start, () => _pickDate(start: true), () => setState(() => _start = null)),
+                  _dateRow(t, AppStrings.of(context).tr('保障结束日期（可选）'), _end, () => _pickDate(start: false), () => setState(() => _end = null)),
                   FormFieldBox(
-                    label: '分类（可选）',
+                    label: AppStrings.of(context).tr('分类（可选）'),
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -177,7 +178,7 @@ class _InsuranceNewPageState extends State<InsuranceNewPage> {
                       ],
                     ),
                   ),
-                  FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? '保存中…' : '保存保险')),
+                  FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? AppStrings.of(context).tr('保存中…') : AppStrings.of(context).tr('保存保险'))),
                 ],
               ),
             ),

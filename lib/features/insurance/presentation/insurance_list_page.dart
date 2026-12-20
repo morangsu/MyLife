@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/money/money.dart';
 import '../../attachments/presentation/attachment_section.dart';
 import '../../../core/theme/tokens.dart';
@@ -45,14 +46,14 @@ class _InsuranceListPageState extends State<InsuranceListPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除这条保险记录？'),
-        content: const Text('对应的保费支出流水将进入回收站（30 天内可恢复），不会物理删除。'),
+        title: Text(AppStrings.of(context).tr('删除这条保险记录？')),
+        content: Text(AppStrings.of(context).tr('对应的保费支出流水将进入回收站（30 天内可恢复），不会物理删除。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(AppStrings.of(context).tr('删除')),
           ),
         ],
       ),
@@ -70,14 +71,14 @@ class _InsuranceListPageState extends State<InsuranceListPage> {
       backgroundColor: t.colors.bg,
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/insurance/new'),
-        tooltip: '新增保险',
+        tooltip: AppStrings.of(context).tr('新增保险'),
         child: const Icon(Icons.add),
       ),
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            const PageHeader(title: '保险', subtitle: '保费记支出 · 保单信息附属保存'),
+            PageHeader(title: AppStrings.of(context).tr('保险'), subtitle: AppStrings.of(context).tr('保费记支出 · 保单信息附属保存')),
             Expanded(
               child: StreamBuilder<List<InsuranceView>>(
                 stream: s.insurances.watchAll(),
@@ -88,12 +89,12 @@ class _InsuranceListPageState extends State<InsuranceListPage> {
                   final list = snap.data!;
                   if (list.isEmpty) {
                     return EmptyState(
-                      title: '还没有保险记录',
-                      hint: '登记保费支出与保单信息，集中查看保障期间与保额',
+                      title: AppStrings.of(context).tr('还没有保险记录'),
+                      hint: AppStrings.of(context).tr('登记保费支出与保单信息，集中查看保障期间与保额'),
                       icon: Icons.shield_outlined,
                       action: FilledButton(
                         onPressed: () => context.push('/insurance/new'),
-                        child: const Text('新增保险'),
+                        child: Text(AppStrings.of(context).tr('新增保险')),
                       ),
                     );
                   }
@@ -105,7 +106,7 @@ class _InsuranceListPageState extends State<InsuranceListPage> {
                       final v = list[i];
                       final period = (v.coverageStart != null || v.coverageEnd != null)
                           ? '${v.coverageStart ?? '—'} ~ ${v.coverageEnd ?? '—'}'
-                          : '未填保障期间';
+                          : AppStrings.of(context).tr('未填保障期间');
                       return PaperCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,17 +116,17 @@ class _InsuranceListPageState extends State<InsuranceListPage> {
                                 Expanded(
                                   child: Text(v.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.colors.text)),
                                 ),
-                                if (v.policyNo != null && v.policyNo!.isNotEmpty) PaperBadge(label: '保单 ${v.policyNo}'),
+                                if (v.policyNo != null && v.policyNo!.isNotEmpty) PaperBadge(label: '${AppStrings.of(context).tr('保单 ')}${v.policyNo}'),
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text('保费 ${Money.cents(v.amountCents).format(symbol: true)} · ${v.localDate}', style: TextStyle(fontSize: 13, color: t.colors.text2)),
+                            Text('${AppStrings.of(context).tr('保费 ')}${Money.cents(v.amountCents).format(symbol: true)} · ${v.localDate}', style: TextStyle(fontSize: 13, color: t.colors.text2)),
                             const SizedBox(height: 2),
                             Text(
-                              v.coverageAmountCents != null ? '保额 ${Money.cents(v.coverageAmountCents!).format(symbol: true, thousands: true)}' : '保额未填',
+                              v.coverageAmountCents != null ? '${AppStrings.of(context).tr('保额 ')}${Money.cents(v.coverageAmountCents!).format(symbol: true, thousands: true)}' : AppStrings.of(context).tr('保额未填'),
                               style: TextStyle(fontSize: 12, color: t.colors.hint),
                             ),
-                            Text('保障期间：$period', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                            Text('${AppStrings.of(context).tr('保障期间：')}$period', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                             if (v.note != null && v.note!.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
@@ -138,13 +139,13 @@ class _InsuranceListPageState extends State<InsuranceListPage> {
                               children: [
                                 TextButton(
                                   onPressed: () => context.push('/ledger/${v.transactionId}'),
-                                  child: const Text('查看流水', style: TextStyle(fontSize: 12)),
+                                  child: Text(AppStrings.of(context).tr('查看流水'), style: const TextStyle(fontSize: 12)),
                                 ),
                                 const Spacer(),
                                 TextButton(
                                   onPressed: () => _remove(v),
                                   style: TextButton.styleFrom(foregroundColor: t.colors.danger),
-                                  child: const Text('删除', style: TextStyle(fontSize: 12)),
+                                  child: Text(AppStrings.of(context).tr('删除'), style: const TextStyle(fontSize: 12)),
                                 ),
                               ],
                             ),

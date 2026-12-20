@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/money/money.dart';
 import '../../attachments/presentation/attachment_section.dart';
 import '../../../core/theme/tokens.dart';
@@ -53,26 +54,26 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('编辑发票信息'),
+        title: Text(AppStrings.of(context).tr('编辑发票信息')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: noCtrl, decoration: const InputDecoration(labelText: '发票号')),
+              TextField(controller: noCtrl, decoration: InputDecoration(labelText: AppStrings.of(context).tr('发票号'))),
               const SizedBox(height: 8),
-              TextField(controller: sellerCtrl, decoration: const InputDecoration(labelText: '销售方')),
+              TextField(controller: sellerCtrl, decoration: InputDecoration(labelText: AppStrings.of(context).tr('销售方'))),
               const SizedBox(height: 8),
-              TextField(controller: buyerCtrl, decoration: const InputDecoration(labelText: '购买方')),
+              TextField(controller: buyerCtrl, decoration: InputDecoration(labelText: AppStrings.of(context).tr('购买方'))),
               const SizedBox(height: 8),
-              TextField(controller: taxCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: '税额（可留空）', prefixText: '¥ ')),
+              TextField(controller: taxCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppStrings.of(context).tr('税额（可留空）'), prefixText: '¥ ')),
               const SizedBox(height: 8),
-              TextField(controller: imgCtrl, decoration: const InputDecoration(labelText: '图片路径（可留空）')),
+              TextField(controller: imgCtrl, decoration: InputDecoration(labelText: AppStrings.of(context).tr('图片路径（可留空）'))),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('保存'))),
         ],
       ),
     );
@@ -90,9 +91,9 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
         imagePath: imgCtrl.text,
       );
       s.notifyChanged();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('发票信息已更新')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('发票信息已更新'))));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is FormatException ? '税额无效：${e.message}' : '$e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is FormatException ? '${AppStrings.of(context).tr('税额无效：')}${e.message}' : '$e')));
     }
   }
 
@@ -101,14 +102,14 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除这张发票？'),
-        content: const Text('对应账目流水将进入回收站（30 天内可恢复），不会物理删除。'),
+        title: Text(AppStrings.of(context).tr('删除这张发票？')),
+        content: Text(AppStrings.of(context).tr('对应账目流水将进入回收站（30 天内可恢复），不会物理删除。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(AppStrings.of(context).tr('删除')),
           ),
         ],
       ),
@@ -128,12 +129,12 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
       body: SafeArea(
         child: Column(
           children: [
-            const PageHeader(title: '发票', subtitle: 'OCR 识别的发票与账目关联'),
+            PageHeader(title: AppStrings.of(context).tr('发票'), subtitle: AppStrings.of(context).tr('OCR 识别的发票与账目关联')),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: TextField(
                 controller: _searchCtrl,
-                decoration: const InputDecoration(hintText: '搜索发票号 / 销售方 / 备注', prefixIcon: Icon(Icons.search, size: 18)),
+                decoration: InputDecoration(hintText: AppStrings.of(context).tr('搜索发票号 / 销售方 / 备注'), prefixIcon: Icon(Icons.search, size: 18)),
                 onChanged: (v) => setState(() => _query = v),
               ),
             ),
@@ -152,16 +153,16 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
                               (v.note ?? '').toLowerCase().contains(q))
                           .toList();
                   if (all.isEmpty) {
-                    return const EmptyState(
-                      title: '还没有发票',
-                      hint: '在“拍照记账”识别到发票号后会自动登记；也可在账目详情查看发票信息',
+                    return EmptyState(
+                      title: AppStrings.of(context).tr('还没有发票'),
+                      hint: AppStrings.of(context).tr('在“拍照记账”识别到发票号后会自动登记；也可在账目详情查看发票信息'),
                       icon: Icons.receipt_long_outlined,
                     );
                   }
                   if (list.isEmpty) {
                     return EmptyState(
-                      title: '没有匹配的发票',
-                      hint: '换个关键词试试',
+                      title: AppStrings.of(context).tr('没有匹配的发票'),
+                      hint: AppStrings.of(context).tr('换个关键词试试'),
                       icon: Icons.search_off,
                     );
                   }
@@ -188,12 +189,12 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
                             if (v.buyer != null)
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
-                                child: Text('购买方：${v.buyer}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                child: Text('${AppStrings.of(context).tr('购买方：')}${v.buyer}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               ),
                             if (v.taxAmountCents != null)
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
-                                child: Text('税额：${Money.cents(v.taxAmountCents!).format(symbol: true)}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                                child: Text('${AppStrings.of(context).tr('税额：')}${Money.cents(v.taxAmountCents!).format(symbol: true)}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                               ),
                             if (v.note != null && v.note!.isNotEmpty)
                               Padding(
@@ -207,17 +208,17 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
                               children: [
                                 TextButton(
                                   onPressed: () => _edit(v),
-                                  child: const Text('编辑', style: TextStyle(fontSize: 12)),
+                                  child: Text(AppStrings.of(context).tr('编辑'), style: const TextStyle(fontSize: 12)),
                                 ),
                                 TextButton(
                                   onPressed: () => context.push('/ledger/${v.transactionId}'),
-                                  child: const Text('查看流水', style: TextStyle(fontSize: 12)),
+                                  child: Text(AppStrings.of(context).tr('查看流水'), style: const TextStyle(fontSize: 12)),
                                 ),
                                 const Spacer(),
                                 TextButton(
                                   onPressed: () => _remove(v),
                                   style: TextButton.styleFrom(foregroundColor: t.colors.danger),
-                                  child: const Text('删除', style: TextStyle(fontSize: 12)),
+                                  child: Text(AppStrings.of(context).tr('删除'), style: const TextStyle(fontSize: 12)),
                                 ),
                               ],
                             ),
