@@ -273,76 +273,12 @@ extension BackupMergeOps on BackupService {
           existingBudgetKeys.add(k);
           addedBudgets++;
         }
-        final existingTodos = await db.select(db.todos).get();
-        final todoByKey = <String, int>{};
-        for (final t in existingTodos) {
-          todoByKey['${t.createdAt}|${t.title}|${t.dueAt ?? ''}|${t.deletedAt != null ? 1 : 0}'] = t.id;
-        }
-        final todoMap = <int, int>{};
-        for (final t in tTodos) {
-          final k = '${t.createdAt}|${t.title}|${t.dueAt ?? ''}|${t.deletedAt != null ? 1 : 0}';
-          final hit = todoByKey[k];
-          if (hit != null) {
-            todoMap[t.id] = hit;
-            skippedTodos++;
-            continue;
-          }
-          final id = await db.into(db.todos).insert(TodosCompanion.insert(
-                title: t.title,
-                done: Value(t.done),
-                dueAt: Value(t.dueAt),
-                reminded: Value(t.reminded),
-                tagsJson: Value(t.tagsJson),
-                note: Value(t.note),
-                repeatRule: Value(t.repeatRule),
-                deletedAt: Value(t.deletedAt),
-                createdAt: t.createdAt,
-                updatedAt: t.updatedAt,
-              ));
-          todoMap[t.id] = id;
-          todoByKey[k] = id;
-          addedTodos++;
-        }
-        final existingSubtasks = await db.select(db.todoSubtasks).get();
-        final subKeys = {for (final s in existingSubtasks) '${s.todoId}|${s.title}|${s.createdAt}'};
-        for (final s in tSubtasks) {
-          final parent = todoMap[s.todoId];
-          if (parent == null) continue;
-          final k = '$parent|${s.title}|${s.createdAt}';
-          if (subKeys.contains(k)) continue;
-          await db.into(db.todoSubtasks).insert(TodoSubtasksCompanion.insert(
-                todoId: parent,
-                title: s.title,
-                done: Value(s.done),
-                sortOrder: Value(s.sortOrder),
-                createdAt: s.createdAt,
-                updatedAt: s.updatedAt,
-                deletedAt: Value(s.deletedAt),
-              ));
-          subKeys.add(k);
-          addedSubtasks++;
-        }
-        final existingJournalDates = {for (final j in await db.select(db.journals).get()) j.localDate};
-        for (final j in tJournals) {
-          if (existingJournalDates.contains(j.localDate)) {
-            skippedJournals++;
-            continue;
-          }
-          await db.into(db.journals).insert(JournalsCompanion.insert(
-                localDate: j.localDate,
-                content: j.content,
-                mood: Value(j.mood),
-                energy: Value(j.energy),
-                tagsJson: Value(j.tagsJson),
-                source: Value(j.source),
-                aiGenerated: Value(j.aiGenerated),
-                createdAt: j.createdAt,
-                updatedAt: j.updatedAt,
-                deletedAt: Value(j.deletedAt),
-              ));
-          existingJournalDates.add(j.localDate);
-          addedJournals++;
-        }
+        final tj = await mergeTodoJournalData(db, tTodos, tSubtasks, tJournals);
+        addedTodos += tj.addedTodos;
+        skippedTodos += tj.skippedTodos;
+        addedSubtasks += tj.addedSubtasks;
+        addedJournals += tj.addedJournals;
+        skippedJournals += tj.skippedJournals;
         // 健康：食物库 / 饮食 / 运动（按内容去重，不覆盖本地已有）
         final health = await mergeHealthData(db, tFoods, tDiet, tExercise);
         addedFoods += health.addedFoods;
