@@ -38,6 +38,9 @@ void main() {
     expect(AppStrings.en.t('settings.title'), 'Settings');
     expect(AppStrings.zh.t('settings.title'), '设置');
     expect(AppStrings.en.t('nav.timeline'), 'Timeline');
+    expect(AppStrings.en.tr('发卡行'), 'Issuer');
+    expect(AppStrings.en.tr('还款历史'), 'Payment history');
+    expect(AppStrings.en.tr('饮食记录'), 'Food log');
     await db.close();
   });
 

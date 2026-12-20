@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
@@ -72,22 +73,22 @@ class _BillDetailPageState extends State<BillDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('编辑账单'),
+        title: Text(AppStrings.of(context).tr('编辑账单')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: amountCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: '应还额（可留空）', prefixText: '¥ ')),
+              TextField(controller: amountCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppStrings.of(context).tr('应还额（可留空）'), prefixText: '¥ ')),
               const SizedBox(height: 10),
-              TextField(controller: minCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: '最低还款（可留空）', prefixText: '¥ ')),
+              TextField(controller: minCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppStrings.of(context).tr('最低还款（可留空）'), prefixText: '¥ ')),
               const SizedBox(height: 10),
-              TextField(controller: dueCtrl, decoration: const InputDecoration(labelText: '到期日 YYYY-MM-DD')),
+              TextField(controller: dueCtrl, decoration: InputDecoration(labelText: AppStrings.of(context).tr('到期日 YYYY-MM-DD'))),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('保存'))),
         ],
       ),
     );
@@ -119,19 +120,19 @@ class _BillDetailPageState extends State<BillDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('确认还款'),
+        title: Text(AppStrings.of(context).tr('确认还款')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('还款记为转账，不计入支出统计与预算；部分还款可多次，累计达到应还额自动标记已还。', style: TextStyle(fontSize: 12)),
+            Text(AppStrings.of(context).tr('还款记为转账，不计入支出统计与预算；部分还款可多次，累计达到应还额自动标记已还。'), style: TextStyle(fontSize: 12)),
             const SizedBox(height: 12),
-            TextField(controller: ctrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: '还款金额', prefixText: '¥ ')),
+            TextField(controller: ctrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppStrings.of(context).tr('还款金额'), prefixText: '¥ ')),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('确认还款')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('确认还款'))),
         ],
       ),
     );
@@ -140,7 +141,7 @@ class _BillDetailPageState extends State<BillDetailPage> {
       final money = Money.parse(ctrl.text);
       await s.credit.payBill(billId: bill.id, amountCents: money.cents, occurredAt: s.clock.now());
       s.notifyChanged();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('还款已记录（转账，不计收支）')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('还款已记录（转账，不计收支）'))));
     } catch (e) {
       final msg = e is FormatException ? '还款金额无效：${e.message}' : '$e';
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -152,10 +153,10 @@ class _BillDetailPageState extends State<BillDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除账单？'),
-        content: const Text('账单进入回收站；已有还款流水不会删除。'),
+        title: Text(AppStrings.of(context).tr('删除账单？')),
+        content: Text(AppStrings.of(context).tr('账单进入回收站；已有还款流水不会删除。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
@@ -186,12 +187,12 @@ class _BillDetailPageState extends State<BillDetailPage> {
             if (data == null) {
               return Column(
                 children: [
-                  const PageHeader(title: '账单详情', showBack: true),
+                  PageHeader(title: AppStrings.of(context).tr('账单详情'), showBack: true),
                   Expanded(
                     child: EmptyState(
-                      title: '账单不存在',
+                      title: AppStrings.of(context).tr('账单不存在'),
                       icon: Icons.receipt_long_outlined,
-                      action: FilledButton(onPressed: () => context.pop(), child: const Text('返回')),
+                      action: FilledButton(onPressed: () => context.pop(), child: Text(AppStrings.of(context).tr('返回'))),
                     ),
                   ),
                 ],
@@ -201,11 +202,11 @@ class _BillDetailPageState extends State<BillDetailPage> {
             return Column(
               children: [
                 PageHeader(
-                  title: '账单详情',
-                  subtitle: '${bill.statementMonth} 账期',
+                  title: AppStrings.of(context).tr('账单详情'),
+                  subtitle: '${bill.statementMonth} ${AppStrings.of(context).tr('账期')}',
                   showBack: true,
                   actions: [
-                    IconButton(onPressed: () => _edit(data), icon: const Icon(Icons.edit_outlined), tooltip: '编辑'),
+                    IconButton(onPressed: () => _edit(data), icon: const Icon(Icons.edit_outlined), tooltip: AppStrings.of(context).tr('编辑')),
                   ],
                 ),
                 Expanded(
@@ -218,15 +219,15 @@ class _BillDetailPageState extends State<BillDetailPage> {
                           children: [
                             Row(
                               children: [
-                                Expanded(child: Text('${bill.statementMonth} 账期', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text))),
+                                Expanded(child: Text('${bill.statementMonth} ${AppStrings.of(context).tr('账期')}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text))),
                                 _StatusBadge(status: bill.status),
                               ],
                             ),
                             const Divider(height: 20),
-                            _kv(t, '应还额', bill.statementAmountCents != null ? Money.cents(bill.statementAmountCents!).format(symbol: true) : '待填写', highlight: bill.statementAmountCents == null),
-                            _kv(t, '最低还款', bill.minPaymentCents != null ? Money.cents(bill.minPaymentCents!).format(symbol: true) : '未填'),
-                            _kv(t, '到期日', bill.dueDate),
-                            _kv(t, '累计已还', Money.cents(data.paidCents).format(symbol: true)),
+                            _kv(t, AppStrings.of(context).tr('应还额'), bill.statementAmountCents != null ? Money.cents(bill.statementAmountCents!).format(symbol: true) : AppStrings.of(context).tr('待填写'), highlight: bill.statementAmountCents == null),
+                            _kv(t, AppStrings.of(context).tr('最低还款'), bill.minPaymentCents != null ? Money.cents(bill.minPaymentCents!).format(symbol: true) : AppStrings.of(context).tr('未填')),
+                            _kv(t, AppStrings.of(context).tr('到期日'), bill.dueDate),
+                            _kv(t, AppStrings.of(context).tr('累计已还'), Money.cents(data.paidCents).format(symbol: true)),
                           ],
                         ),
                       ),
@@ -235,17 +236,17 @@ class _BillDetailPageState extends State<BillDetailPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('还款历史', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                            Text(AppStrings.of(context).tr('还款历史'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                             const SizedBox(height: 6),
                             if (data.txns.isEmpty)
-                              Text('暂无还款流水。部分还款可多次，每次一条 transfer。', style: TextStyle(fontSize: 12, color: t.colors.hint))
+                              Text(AppStrings.of(context).tr('暂无还款流水。部分还款可多次，每次一条 transfer。'), style: TextStyle(fontSize: 12, color: t.colors.hint))
                             else
                               for (final x in data.txns)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(vertical: 5),
                                   child: Row(
                                     children: [
-                                      Expanded(child: Text('${localDate(DateTime.fromMillisecondsSinceEpoch(x.occurredAt))} · 转账还款', style: TextStyle(fontSize: 13, color: t.colors.text2))),
+                                      Expanded(child: Text('${localDate(DateTime.fromMillisecondsSinceEpoch(x.occurredAt))} · ${AppStrings.of(context).tr('转账还款')}', style: TextStyle(fontSize: 13, color: t.colors.text2))),
                                       MoneyText(Money.cents(x.amountCents).format(), size: 13),
                                     ],
                                   ),
@@ -256,17 +257,17 @@ class _BillDetailPageState extends State<BillDetailPage> {
                       const SizedBox(height: 12),
                       PaperCard(
                         color: t.colors.accentSoft,
-                        child: Text('应还额未填时可先保存占位账单；逾期将自动标记；应还额为 NULL 时不参与“已还”判定。', style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
+                        child: Text(AppStrings.of(context).tr('应还额未填时可先保存占位账单；逾期将自动标记；应还额为 NULL 时不参与“已还”判定。'), style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
                       ),
                       const SizedBox(height: 12),
-                      FilledButton(onPressed: () => _pay(data), child: const Text('去还款')),
+                      FilledButton(onPressed: () => _pay(data), child: Text(AppStrings.of(context).tr('去还款'))),
                       const SizedBox(height: 8),
-                      OutlinedButton(onPressed: () => _edit(data), child: const Text('编辑账单')),
+                      OutlinedButton(onPressed: () => _edit(data), child: Text(AppStrings.of(context).tr('编辑账单'))),
                       const SizedBox(height: 8),
                       OutlinedButton(
                         onPressed: () => _delete(data),
                         style: OutlinedButton.styleFrom(foregroundColor: t.colors.danger),
-                        child: const Text('删除账单'),
+                        child: Text(AppStrings.of(context).tr('删除账单')),
                       ),
                     ],
                   ),
@@ -311,13 +312,13 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (status) {
       case 'paid':
-        return const PaperBadge(label: '已还', kind: BadgeKind.ok);
+        return PaperBadge(label: AppStrings.of(context).tr('已还'), kind: BadgeKind.ok);
       case 'partial':
-        return const PaperBadge(label: '部分还款', kind: BadgeKind.warn);
+        return PaperBadge(label: AppStrings.of(context).tr('部分还款'), kind: BadgeKind.warn);
       case 'overdue':
-        return const PaperBadge(label: '已逾期', kind: BadgeKind.danger);
+        return PaperBadge(label: AppStrings.of(context).tr('已逾期'), kind: BadgeKind.danger);
       default:
-        return const PaperBadge(label: '待还', kind: BadgeKind.accent);
+        return PaperBadge(label: AppStrings.of(context).tr('待还'), kind: BadgeKind.accent);
     }
   }
 }

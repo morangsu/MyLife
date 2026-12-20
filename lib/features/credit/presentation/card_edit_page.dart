@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
@@ -107,14 +108,14 @@ class _CreditCardEditPageState extends State<CreditCardEditPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除卡片？'),
-        content: const Text('卡片与账单将进入回收站（软删除），已有还款流水不会删除。'),
+        title: Text(AppStrings.of(context).tr('删除卡片？')),
+        content: Text(AppStrings.of(context).tr('卡片与账单将进入回收站（软删除），已有还款流水不会删除。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(AppStrings.of(context).tr('删除')),
           ),
         ],
       ),
@@ -133,30 +134,30 @@ class _CreditCardEditPageState extends State<CreditCardEditPage> {
       body: SafeArea(
         child: Column(
           children: [
-            PageHeader(title: widget.id == null ? '新建卡片' : '编辑卡片', showBack: true),
+            PageHeader(title: widget.id == null ? AppStrings.of(context).tr('新建卡片') : AppStrings.of(context).tr('编辑卡片'), showBack: true),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
                       children: [
-                        FormFieldBox(label: '发卡行', child: TextField(controller: _bankCtrl, decoration: const InputDecoration(hintText: '招商银行'))),
-                        FormFieldBox(label: '别名', child: TextField(controller: _nickCtrl, decoration: const InputDecoration(hintText: '招行信用卡'))),
-                        FormFieldBox(label: '卡号后四位（可选）', child: TextField(controller: _last4Ctrl, maxLength: 4, decoration: const InputDecoration(hintText: '3821'))),
+                        FormFieldBox(label: AppStrings.of(context).tr('发卡行'), child: TextField(controller: _bankCtrl, decoration: const InputDecoration(hintText: '招商银行'))),
+                        FormFieldBox(label: AppStrings.of(context).tr('别名'), child: TextField(controller: _nickCtrl, decoration: const InputDecoration(hintText: '招行信用卡'))),
+                        FormFieldBox(label: AppStrings.of(context).tr('卡号后四位（可选）'), child: TextField(controller: _last4Ctrl, maxLength: 4, decoration: const InputDecoration(hintText: '3821'))),
                         Row(
                           children: [
-                            Expanded(child: FormFieldBox(label: '账单日（1–31）', child: TextField(controller: _billingCtrl, keyboardType: TextInputType.number))),
+                            Expanded(child: FormFieldBox(label: AppStrings.of(context).tr('账单日（1–31）'), child: TextField(controller: _billingCtrl, keyboardType: TextInputType.number))),
                             const SizedBox(width: 12),
-                            Expanded(child: FormFieldBox(label: '还款日（1–31）', child: TextField(controller: _dueCtrl, keyboardType: TextInputType.number))),
+                            Expanded(child: FormFieldBox(label: AppStrings.of(context).tr('还款日（1–31）'), child: TextField(controller: _dueCtrl, keyboardType: TextInputType.number))),
                           ],
                         ),
-                        FormFieldBox(label: '额度（可选）', child: TextField(controller: _limitCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(hintText: '50000.00'))),
-                        FormFieldBox(label: '提前提醒天数', child: TextField(controller: _remindCtrl, keyboardType: TextInputType.number)),
+                        FormFieldBox(label: AppStrings.of(context).tr('额度（可选）'), child: TextField(controller: _limitCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(hintText: '50000.00'))),
+                        FormFieldBox(label: AppStrings.of(context).tr('提前提醒天数'), child: TextField(controller: _remindCtrl, keyboardType: TextInputType.number)),
                         PaperCard(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           child: Row(
                             children: [
-                              Expanded(child: Text('到期提醒', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text))),
+                              Expanded(child: Text(AppStrings.of(context).tr('到期提醒'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text))),
                               Switch(value: _remindEnabled, onChanged: (v) => setState(() => _remindEnabled = v)),
                             ],
                           ),
@@ -164,16 +165,16 @@ class _CreditCardEditPageState extends State<CreditCardEditPage> {
                         const SizedBox(height: 8),
                         PaperCard(
                           color: t.colors.accentSoft,
-                          child: Text('仅保存后四位用于识别，不存储完整卡号；每月第 N 日遇短月自动取月末。', style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
+                          child: Text(AppStrings.of(context).tr('仅保存后四位用于识别，不存储完整卡号；每月第 N 日遇短月自动取月末。'), style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
                         ),
                         const SizedBox(height: 12),
-                        FilledButton(onPressed: _save, child: const Text('保存卡片')),
+                        FilledButton(onPressed: _save, child: Text(AppStrings.of(context).tr('保存卡片'))),
                         if (widget.id != null) ...[
                           const SizedBox(height: 8),
                           OutlinedButton(
                             onPressed: _delete,
                             style: OutlinedButton.styleFrom(foregroundColor: t.colors.danger),
-                            child: const Text('删除卡片'),
+                            child: Text(AppStrings.of(context).tr('删除卡片')),
                           ),
                         ],
                       ],
