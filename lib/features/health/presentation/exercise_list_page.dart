@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/tokens.dart';
@@ -85,18 +86,18 @@ class _ExerciseListPageState extends State<ExerciseListPage> {
     final sum = _summary ?? ExerciseDaySummary(date: _date, minutes: 0, kcal: 0, entryCount: 0);
     return Scaffold(
       backgroundColor: t.colors.bg,
-      floatingActionButton: FloatingActionButton(onPressed: _openNew, tooltip: '记录运动', child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(onPressed: _openNew, tooltip: AppStrings.of(context).tr('记录运动'), child: const Icon(Icons.add)),
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             PageHeader(
-              title: '运动记录',
+              title: AppStrings.of(context).tr('运动记录'),
               subtitle: _date,
               showBack: true,
               actions: [
-                IconButton(onPressed: () => _jump(-1), icon: const Icon(Icons.chevron_left), tooltip: '前一天'),
-                IconButton(onPressed: () => _jump(1), icon: const Icon(Icons.chevron_right), tooltip: '后一天'),
+                IconButton(onPressed: () => _jump(-1), icon: const Icon(Icons.chevron_left), tooltip: AppStrings.of(context).tr('前一天')),
+                IconButton(onPressed: () => _jump(1), icon: const Icon(Icons.chevron_right), tooltip: AppStrings.of(context).tr('后一天')),
               ],
             ),
             Expanded(
@@ -110,9 +111,9 @@ class _ExerciseListPageState extends State<ExerciseListPage> {
                           color: t.colors.accentSoft,
                           child: Row(
                             children: [
-                              Expanded(child: _stat(t, '运动时长', '${sum.minutes}', '分钟')),
-                              Expanded(child: _stat(t, '估算消耗', '${sum.kcal.round()}', '千卡')),
-                              Expanded(child: _stat(t, '记录', '${sum.entryCount}', '条')),
+                              Expanded(child: _stat(t, AppStrings.of(context).tr('运动时长'), '${sum.minutes}', AppStrings.of(context).tr('分钟'))),
+                              Expanded(child: _stat(t, AppStrings.of(context).tr('估算消耗'), '${sum.kcal.round()}', AppStrings.of(context).tr('千卡'))),
+                              Expanded(child: _stat(t, AppStrings.of(context).tr('记录'), '${sum.entryCount}', AppStrings.of(context).tr('条'))),
                             ],
                           ),
                         ),
@@ -121,10 +122,10 @@ class _ExerciseListPageState extends State<ExerciseListPage> {
                           Padding(
                             padding: const EdgeInsets.only(top: 36),
                             child: EmptyState(
-                              title: '$_date 还没有运动记录',
-                              hint: '记录运动类型与时长，按 MET × 体重 × 时长估算消耗',
+                              title: '$_date ${AppStrings.of(context).tr('还没有运动记录')}',
+                              hint: AppStrings.of(context).tr('记录运动类型与时长，按 MET × 体重 × 时长估算消耗'),
                               icon: Icons.directions_run_outlined,
-                              action: FilledButton(onPressed: _openNew, child: const Text('记录运动')),
+                              action: FilledButton(onPressed: _openNew, child: Text(AppStrings.of(context).tr('记录运动'))),
                             ),
                           )
                         else
@@ -172,9 +173,9 @@ class _ExerciseRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = PaperTheme.of(context);
     final parts = <String>[
-      '${log.durationMin} 分钟',
-      if (log.caloriesBurned != null) '约 ${log.caloriesBurned!.round()} 千卡',
-      if (log.distanceKm != null) '${log.distanceKm} 公里',
+      '${log.durationMin} ${AppStrings.of(context).tr('分钟')}',
+      if (log.caloriesBurned != null) '${AppStrings.of(context).tr('约')} ${log.caloriesBurned!.round()} ${AppStrings.of(context).tr('千卡')}',
+      if (log.distanceKm != null) '${log.distanceKm} ${AppStrings.of(context).tr('公里')}',
       if (log.met != null) 'MET ${log.met}',
     ];
     return InkWell(

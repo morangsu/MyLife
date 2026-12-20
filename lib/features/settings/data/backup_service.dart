@@ -14,6 +14,7 @@ import 'backup_codec.dart';
 
 part 'backup_service_export.dart';
 part 'backup_service_import_merge.dart';
+part 'backup_service_merge.dart';
 
 /// 本地备份（§10.1 / RFC-030）：
 /// - zip 包：data.json（schema_version=1 + 全部表数据）+ images/
@@ -39,7 +40,7 @@ class BackupService {
       BackupImportMergeOps(this).importBackupImpl(file, password: password, key: key);
 
   Future<String> mergeBackup(File file, {String? password, Uint8List? key}) =>
-      BackupImportMergeOps(this).mergeBackupImpl(file, password: password, key: key);
+      BackupMergeOps(this).mergeBackupImpl(file, password: password, key: key);
 
   /// 合并恢复（优化 10）：在当前数据之上并入备份内容（不删除现有记录）。
   /// 复用整库恢复逻辑在临时内存库解析备份（含解密/校验/ID 重映射），再按自然键去重后并入主库；

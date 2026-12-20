@@ -274,6 +274,19 @@ const Map<String, String> _enByZh = {
   '日记记录': 'Journal entries',
   '共': 'Total',
   '按日期倒序': 'Newest first',
+  '饮食记录': 'Food log',
+  '前一天': 'Previous day',
+  '后一天': 'Next day',
+  '还没有饮食记录': 'No food records yet',
+  '记录吃了什么，内置常见食物 + 自定义食物，纯本地': 'Log what you ate; built-in and custom foods, all local',
+  '蛋白': 'Protein',
+  '运动记录': 'Exercise log',
+  '运动时长': 'Exercise time',
+  '估算消耗': 'Est. burn',
+  '记录': 'Entries',
+  '还没有运动记录': 'No exercise records yet',
+  '记录运动类型与时长，按 MET × 体重 × 时长估算消耗': 'Log activity and duration; burn estimated as MET × weight × duration',
+  '公里': 'km',
 };
 
 /// 轻量本地化：应用外壳、设置页、健康与信用卡页核心文案；其它页面仍使用中文，后续逐步迁移。

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/tokens.dart';
@@ -87,19 +88,19 @@ class _DietListPageState extends State<DietListPage> {
     final sum = _summary ?? DietDaySummary(date: _date, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, entryCount: 0);
     return Scaffold(
       backgroundColor: t.colors.bg,
-      floatingActionButton: FloatingActionButton(onPressed: _openNew, tooltip: '记录饮食', child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(onPressed: _openNew, tooltip: AppStrings.of(context).tr('记录饮食'), child: const Icon(Icons.add)),
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             PageHeader(
-              title: '饮食记录',
+              title: AppStrings.of(context).tr('饮食记录'),
               subtitle: _date,
               showBack: true,
               actions: [
-                IconButton(onPressed: () => _jump(-1), icon: const Icon(Icons.chevron_left), tooltip: '前一天'),
-                IconButton(onPressed: () => _jump(1), icon: const Icon(Icons.chevron_right), tooltip: '后一天'),
-                IconButton(onPressed: () => context.push('/health/foods'), icon: const Icon(Icons.restaurant_menu_outlined), tooltip: '食物库'),
+                IconButton(onPressed: () => _jump(-1), icon: const Icon(Icons.chevron_left), tooltip: AppStrings.of(context).tr('前一天')),
+                IconButton(onPressed: () => _jump(1), icon: const Icon(Icons.chevron_right), tooltip: AppStrings.of(context).tr('后一天')),
+                IconButton(onPressed: () => context.push('/health/foods'), icon: const Icon(Icons.restaurant_menu_outlined), tooltip: AppStrings.of(context).tr('食物库')),
               ],
             ),
             Expanded(
@@ -113,10 +114,10 @@ class _DietListPageState extends State<DietListPage> {
                           color: t.colors.accentSoft,
                           child: Row(
                             children: [
-                              Expanded(child: _stat(t, '摄入', '${sum.kcal.round()}', '千卡')),
-                              Expanded(child: _stat(t, '蛋白质', _fmt(sum.proteinG), 'g')),
-                              Expanded(child: _stat(t, '碳水', _fmt(sum.carbsG), 'g')),
-                              Expanded(child: _stat(t, '脂肪', _fmt(sum.fatG), 'g')),
+                              Expanded(child: _stat(t, AppStrings.of(context).tr('摄入'), '${sum.kcal.round()}', AppStrings.of(context).tr('千卡'))),
+                              Expanded(child: _stat(t, AppStrings.of(context).tr('蛋白质'), _fmt(sum.proteinG), 'g')),
+                              Expanded(child: _stat(t, AppStrings.of(context).tr('碳水'), _fmt(sum.carbsG), 'g')),
+                              Expanded(child: _stat(t, AppStrings.of(context).tr('脂肪'), _fmt(sum.fatG), 'g')),
                             ],
                           ),
                         ),
@@ -125,10 +126,10 @@ class _DietListPageState extends State<DietListPage> {
                           Padding(
                             padding: const EdgeInsets.only(top: 36),
                             child: EmptyState(
-                              title: '$_date 还没有饮食记录',
-                              hint: '记录吃了什么，内置常见食物 + 自定义食物，纯本地',
+                              title: '$_date ${AppStrings.of(context).tr('还没有饮食记录')}',
+                              hint: AppStrings.of(context).tr('记录吃了什么，内置常见食物 + 自定义食物，纯本地'),
                               icon: Icons.restaurant_outlined,
-                              action: FilledButton(onPressed: _openNew, child: const Text('记录饮食')),
+                              action: FilledButton(onPressed: _openNew, child: Text(AppStrings.of(context).tr('记录饮食'))),
                             ),
                           )
                         else ...[
@@ -187,10 +188,10 @@ class _DietRow extends StatelessWidget {
     final t = PaperTheme.of(context);
     final parts = <String>[
       if (log.amountGrams != null) '${_fmt(log.amountGrams!)}g',
-      if (log.kcal != null) '约 ${log.kcal!.round()} 千卡',
-      if (log.proteinG != null) '蛋白 ${_fmt(log.proteinG!)}g',
-      if (log.carbsG != null) '碳水 ${_fmt(log.carbsG!)}g',
-      if (log.fatG != null) '脂肪 ${_fmt(log.fatG!)}g',
+      if (log.kcal != null) '${AppStrings.of(context).tr('约')} ${log.kcal!.round()} ${AppStrings.of(context).tr('千卡')}',
+      if (log.proteinG != null) '${AppStrings.of(context).tr('蛋白')} ${_fmt(log.proteinG!)}g',
+      if (log.carbsG != null) '${AppStrings.of(context).tr('碳水')} ${_fmt(log.carbsG!)}g',
+      if (log.fatG != null) '${AppStrings.of(context).tr('脂肪')} ${_fmt(log.fatG!)}g',
     ];
     return InkWell(
       onTap: onTap,
