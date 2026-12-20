@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/widgets.dart';
@@ -29,7 +30,7 @@ class _RepaymentListPageState extends State<RepaymentListPage> {
         padding: const EdgeInsets.only(bottom: 84),
         child: FloatingActionButton(
           onPressed: () => context.push('/repayment/new'),
-          tooltip: '新建回本项',
+          tooltip: AppStrings.of(context).tr('新建回本项'),
           child: const Icon(Icons.add),
         ),
       ),
@@ -37,14 +38,14 @@ class _RepaymentListPageState extends State<RepaymentListPage> {
         bottom: false,
         child: Column(
           children: [
-            const PageHeader(title: '回本', subtitle: '消费摊薄 · 不重复记账'),
+            PageHeader(title: AppStrings.of(context).tr('回本'), subtitle: AppStrings.of(context).tr('消费摊薄 · 不重复记账')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final item in const [('active', '进行中'), ('done', '已完成'), ('cancelled', '已取消'), ('all', '全部')])
+                  for (final item in [('active', AppStrings.of(context).tr('进行中')), ('done', AppStrings.of(context).tr('已完成')), ('cancelled', AppStrings.of(context).tr('已取消')), ('all', AppStrings.of(context).tr('全部'))])
                     PaperPill(
                       label: item.$2,
                       selected: _status == item.$1,
@@ -65,12 +66,12 @@ class _RepaymentListPageState extends State<RepaymentListPage> {
                   final list = _status == 'all' ? all : all.where((x) => x.status == _status).toList();
                   if (list.isEmpty) {
                     return EmptyState(
-                      title: '还没有回本项',
-                      hint: '去记账时勾选“设为回本项”，或点右下新建',
+                      title: AppStrings.of(context).tr('还没有回本项'),
+                      hint: AppStrings.of(context).tr('去记账时勾选“设为回本项”，或点右下新建'),
                       icon: Icons.autorenew,
                       action: FilledButton(
                         onPressed: () => context.push('/repayment/new'),
-                        child: const Text('新建回本项'),
+                        child: Text(AppStrings.of(context).tr('新建回本项')),
                       ),
                     );
                   }
@@ -81,8 +82,8 @@ class _RepaymentListPageState extends State<RepaymentListPage> {
                     itemBuilder: (context, i) {
                       final v = list[i];
                       final p = v.progress(now);
-                      final title = v.note != null && v.note!.isNotEmpty ? v.note! : '回本项';
-                      final modeLabel = v.mode == 'by_uses' ? '按次数' : '按时间';
+                      final title = v.note != null && v.note!.isNotEmpty ? v.note! : AppStrings.of(context).tr('回本项');
+                      final modeLabel = v.mode == 'by_uses' ? AppStrings.of(context).tr('按次数') : AppStrings.of(context).tr('按时间');
                       final progressLabel = v.mode == 'by_uses'
                           ? '已用 ${p.completedUnits}/${p.periods} 次'
                           : '已过 ${p.completedUnits}/${p.periods} 月';
@@ -137,11 +138,11 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (status) {
       case 'done':
-        return const PaperBadge(label: '已完成', kind: BadgeKind.ok);
+        return PaperBadge(label: AppStrings.of(context).tr('已完成'), kind: BadgeKind.ok);
       case 'cancelled':
-        return const PaperBadge(label: '已取消');
+        return PaperBadge(label: AppStrings.of(context).tr('已取消'));
       default:
-        return const PaperBadge(label: '进行中', kind: BadgeKind.accent);
+        return PaperBadge(label: AppStrings.of(context).tr('进行中'), kind: BadgeKind.accent);
     }
   }
 }

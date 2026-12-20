@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/tokens.dart';
@@ -62,16 +63,16 @@ class _RepaymentDetailPageState extends State<RepaymentDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('记录一次使用'),
+        title: Text(AppStrings.of(context).tr('记录一次使用')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: noteCtrl, decoration: const InputDecoration(hintText: '备注（可空）')),
+            TextField(controller: noteCtrl, decoration: InputDecoration(hintText: AppStrings.of(context).tr('备注（可空）'))),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('打卡')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('打卡'))),
         ],
       ),
     );
@@ -90,19 +91,19 @@ class _RepaymentDetailPageState extends State<RepaymentDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('编辑回本金额'),
+        title: Text(AppStrings.of(context).tr('编辑回本金额')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('修改将按新金额重算回本进度、剩余与状态，并写入审计。', style: TextStyle(fontSize: 12)),
+            Text(AppStrings.of(context).tr('修改将按新金额重算回本进度、剩余与状态，并写入审计。'), style: TextStyle(fontSize: 12)),
             const SizedBox(height: 12),
-            TextField(controller: ctrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: '新金额', prefixText: '¥ ')),
+            TextField(controller: ctrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: AppStrings.of(context).tr('新金额'), prefixText: '¥ ')),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('确认修改')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('取消'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppStrings.of(context).tr('确认修改'))),
         ],
       ),
     );
@@ -111,7 +112,7 @@ class _RepaymentDetailPageState extends State<RepaymentDetailPage> {
       final money = Money.parse(ctrl.text);
       await s.repayment.updateAmount(widget.id, money.cents);
       s.notifyChanged();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('金额已改，回本进度已按新金额重算')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('金额已改，回本进度已按新金额重算'))));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
@@ -122,14 +123,14 @@ class _RepaymentDetailPageState extends State<RepaymentDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('取消回本项？'),
-        content: const Text('取消后摊薄进度冻结，使用日志保留，可随时回看。此操作不会删除关联账目。'),
+        title: Text(AppStrings.of(context).tr('取消回本项？')),
+        content: Text(AppStrings.of(context).tr('取消后摊薄进度冻结，使用日志保留，可随时回看。此操作不会删除关联账目。')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('再想想')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.of(context).tr('再想想'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: PaperTheme.of(ctx).colors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('确认取消'),
+            child: Text(AppStrings.of(context).tr('确认取消')),
           ),
         ],
       ),
@@ -156,12 +157,12 @@ class _RepaymentDetailPageState extends State<RepaymentDetailPage> {
             if (data == null) {
               return Column(
                 children: [
-                  const PageHeader(title: '回本详情', showBack: true),
+                  PageHeader(title: AppStrings.of(context).tr('回本详情'), showBack: true),
                   Expanded(
                     child: EmptyState(
-                      title: '回本项不存在',
+                      title: AppStrings.of(context).tr('回本项不存在'),
                       icon: Icons.autorenew,
-                      action: FilledButton(onPressed: () => context.pop(), child: const Text('返回')),
+                      action: FilledButton(onPressed: () => context.pop(), child: Text(AppStrings.of(context).tr('返回'))),
                     ),
                   ),
                 ],
@@ -170,21 +171,21 @@ class _RepaymentDetailPageState extends State<RepaymentDetailPage> {
             final v = data.view;
             final now = s.clock.now();
             final p = v.progress(now);
-            final modeLabel = v.mode == 'by_uses' ? '按次数' : '按时间';
-            final title = v.note != null && v.note!.isNotEmpty ? v.note! : '回本项';
+            final modeLabel = v.mode == 'by_uses' ? AppStrings.of(context).tr('按次数') : AppStrings.of(context).tr('按时间');
+            final title = v.note != null && v.note!.isNotEmpty ? v.note! : AppStrings.of(context).tr('回本项');
             final alloc = Allocation(totalCents: v.amountCents, periods: p.periods);
             final showSchedule = p.periods <= 24;
             return Column(
               children: [
                 PageHeader(
-                  title: '回本详情',
+                  title: AppStrings.of(context).tr('回本详情'),
                   subtitle: title,
                   showBack: true,
                   actions: [
                     IconButton(
                       onPressed: () => context.push('/ledger/${v.transactionId}'),
                       icon: const Icon(Icons.receipt_long_outlined),
-                      tooltip: '查看关联账目',
+                      tooltip: AppStrings.of(context).tr('查看关联账目'),
                     ),
                   ],
                 ),
@@ -236,7 +237,7 @@ class _RepaymentDetailPageState extends State<RepaymentDetailPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('每期计划（余数分配）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                            Text(AppStrings.of(context).tr('每期计划（余数分配）'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                             const SizedBox(height: 10),
                             if (showSchedule)
                               Wrap(
@@ -257,10 +258,10 @@ class _RepaymentDetailPageState extends State<RepaymentDetailPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('使用日志', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
+                            Text(AppStrings.of(context).tr('使用日志'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.colors.text)),
                             const SizedBox(height: 8),
                             if (data.logs.isEmpty)
-                              Text('暂无打卡记录', style: TextStyle(fontSize: 12, color: t.colors.hint))
+                              Text(AppStrings.of(context).tr('暂无打卡记录'), style: TextStyle(fontSize: 12, color: t.colors.hint))
                             else
                               for (final log in data.logs)
                                 Padding(
@@ -287,24 +288,24 @@ class _RepaymentDetailPageState extends State<RepaymentDetailPage> {
                           children: [
                             if (v.mode == 'by_uses')
                               Expanded(
-                                child: FilledButton(onPressed: _checkIn, child: const Text('打卡')),
+                                child: FilledButton(onPressed: _checkIn, child: Text(AppStrings.of(context).tr('打卡'))),
                               ),
                             if (v.mode == 'by_uses') const SizedBox(width: 8),
                             Expanded(
-                              child: OutlinedButton(onPressed: () => _editAmount(v), child: const Text('编辑金额')),
+                              child: OutlinedButton(onPressed: () => _editAmount(v), child: Text(AppStrings.of(context).tr('编辑金额'))),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: OutlinedButton(
                                 onPressed: _cancel,
                                 style: OutlinedButton.styleFrom(foregroundColor: t.colors.danger),
-                                child: const Text('取消回本'),
+                                child: Text(AppStrings.of(context).tr('取消回本')),
                               ),
                             ),
                           ],
                         ),
                       ] else if (v.status == 'done') ...[
-                        OutlinedButton(onPressed: () => _editAmount(v), child: const Text('编辑金额')),
+                        OutlinedButton(onPressed: () => _editAmount(v), child: Text(AppStrings.of(context).tr('编辑金额'))),
                       ],
                     ],
                   ),
@@ -333,11 +334,11 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (status) {
       case 'done':
-        return const PaperBadge(label: '已完成', kind: BadgeKind.ok);
+        return PaperBadge(label: AppStrings.of(context).tr('已完成'), kind: BadgeKind.ok);
       case 'cancelled':
-        return const PaperBadge(label: '已取消');
+        return PaperBadge(label: AppStrings.of(context).tr('已取消'));
       default:
-        return const PaperBadge(label: '进行中', kind: BadgeKind.accent);
+        return PaperBadge(label: AppStrings.of(context).tr('进行中'), kind: BadgeKind.accent);
     }
   }
 }

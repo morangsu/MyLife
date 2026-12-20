@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../core/app_strings.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/database/database.dart';
 import '../../../core/money/money.dart';
@@ -51,7 +52,7 @@ class _RepaymentNewPageState extends State<RepaymentNewPage> {
     final s = _s!;
     final txn = _selected;
     if (txn == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('请先选择关联支出')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.of(context).tr('请先选择关联支出'))));
       return;
     }
     try {
@@ -86,13 +87,13 @@ class _RepaymentNewPageState extends State<RepaymentNewPage> {
       body: SafeArea(
         child: Column(
           children: [
-            const PageHeader(title: '新建回本项', showBack: true),
+            PageHeader(title: AppStrings.of(context).tr('新建回本项'), showBack: true),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
                 children: [
                   FormFieldBox(
-                    label: '关联支出（必选）',
+                    label: AppStrings.of(context).tr('关联支出（必选）'),
                     child: FutureBuilder<List<Transaction>>(
                       future: _future,
                       builder: (context, snap) {
@@ -102,7 +103,7 @@ class _RepaymentNewPageState extends State<RepaymentNewPage> {
                         final list = snap.data!;
                         if (list.isEmpty) {
                           return PaperCard(
-                            child: Text('暂无可关联的支出（回本项必须关联一笔未设为回本的支出）', style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                            child: Text(AppStrings.of(context).tr('暂无可关联的支出（回本项必须关联一笔未设为回本的支出）'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                           );
                         }
                         return Column(
@@ -122,7 +123,7 @@ class _RepaymentNewPageState extends State<RepaymentNewPage> {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(x.note != null && x.note!.isNotEmpty ? x.note! : '支出', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.colors.text)),
+                                            Text(x.note != null && x.note!.isNotEmpty ? x.note! : AppStrings.of(context).tr('支出'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.colors.text)),
                                             Text('${x.localDate} · ${Money.cents(x.amountCents).format(symbol: true)}', style: TextStyle(fontSize: 12, color: t.colors.hint)),
                                           ],
                                         ),
@@ -137,27 +138,27 @@ class _RepaymentNewPageState extends State<RepaymentNewPage> {
                     ),
                   ),
                   FormFieldBox(
-                    label: '摊薄模式',
+                    label: AppStrings.of(context).tr('摊薄模式'),
                     child: Wrap(
                       spacing: 8,
                       children: [
-                        PaperPill(label: '按次数', selected: _mode == 'by_uses', onTap: () => setState(() => _mode = 'by_uses')),
-                        PaperPill(label: '按时间', selected: _mode == 'by_time', onTap: () => setState(() => _mode = 'by_time')),
+                        PaperPill(label: AppStrings.of(context).tr('按次数'), selected: _mode == 'by_uses', onTap: () => setState(() => _mode = 'by_uses')),
+                        PaperPill(label: AppStrings.of(context).tr('按时间'), selected: _mode == 'by_time', onTap: () => setState(() => _mode = 'by_time')),
                       ],
                     ),
                   ),
                   if (_mode == 'by_uses')
                     FormFieldBox(
-                      label: '预计使用次数 N',
+                      label: AppStrings.of(context).tr('预计使用次数 N'),
                       child: TextField(controller: _nCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'N ≥ 1')),
                     )
                   else
                     FormFieldBox(
-                      label: '预计使用月份 M',
+                      label: AppStrings.of(context).tr('预计使用月份 M'),
                       child: TextField(controller: _mCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'M ≥ 1')),
                     ),
                   FormFieldBox(
-                    label: '开始日期',
+                    label: AppStrings.of(context).tr('开始日期'),
                     child: PaperCard(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       onTap: () async {
@@ -180,10 +181,10 @@ class _RepaymentNewPageState extends State<RepaymentNewPage> {
                   ),
                   PaperCard(
                     color: t.colors.accentSoft,
-                    child: Text('回本项不改变记账金额，只跟踪使用进度；预计次数 / 月数需 ≥1。', style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
+                    child: Text(AppStrings.of(context).tr('回本项不改变记账金额，只跟踪使用进度；预计次数 / 月数需 ≥1。'), style: TextStyle(fontSize: 12, color: t.colors.accentStrong)),
                   ),
                   const SizedBox(height: 12),
-                  FilledButton(onPressed: _save, child: const Text('创建回本项')),
+                  FilledButton(onPressed: _save, child: Text(AppStrings.of(context).tr('创建回本项'))),
                 ],
               ),
             ),
