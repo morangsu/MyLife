@@ -4,6 +4,8 @@ All notable changes to MyLife are documented here. Release tags use `vX.Y.Z` and
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-21
+
 ### Added
 - In-app diagnostics ring buffer (`AppDiagnostics`) with Flutter/Platform error hooks and token redaction; About page diagnostics viewer/copy.
 - Diagnostics tests.
@@ -14,6 +16,7 @@ All notable changes to MyLife are documented here. Release tags use `vX.Y.Z` and
 - CI now runs on `pending` and `main`, and builds/uploads a debug arm64 APK artifact.
 - Docs split into README, architecture, testing, release, limitations, and archived project record.
 - Intercept broad app bootstrap/background-sync failures into diagnostics.
+- About page version now reads 1.0.1.
 
 ### Fixed
 - CI test timeout on Windows runners and flaky PDF progress widget test.
