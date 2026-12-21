@@ -38,7 +38,7 @@ class AboutPage extends StatelessWidget {
                         const SizedBox(height: 10),
                         Text(AppStrings.of(context).tr('生活管理 App'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: t.colors.text)),
                         const SizedBox(height: 4),
-                        Text(AppStrings.of(context).tr('版本 1.0.0 · MIT 开源'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
+                        Text(AppStrings.of(context).tr('版本 1.0.1 · MIT 开源'), style: TextStyle(fontSize: 12, color: t.colors.hint)),
                       ],
                     ),
                   ),
@@ -55,7 +55,7 @@ class AboutPage extends StatelessWidget {
                           onPressed: () => showLicensePage(
                             context: context,
                             applicationName: '生活管理 App',
-                            applicationVersion: '1.0.0',
+                            applicationVersion: '1.0.1',
                           ),
                           child: Text(AppStrings.of(context).tr('查看第三方许可')),
                         ),
