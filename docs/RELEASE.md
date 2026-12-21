@@ -14,6 +14,8 @@ Pushing a tag `v*` runs `.github/workflows/release.yml`:
 3. Build `app-release.apk` for `android-arm64`.
 4. Create/update the GitHub Release with `CHANGELOG.md` and upload `MyLife-<tag>-android-arm64.apk`.
 
+The workflow uses JDK 21 (`actions/setup-java` temurin 21): AGP lint `lintVitalAnalyzeRelease` uses JDK 21 APIs such as `List.removeLast()` and crashes on JDK 17.
+
 Required GitHub Actions secrets:
 - `ANDROID_KEYSTORE_BASE64` — base64 of the release keystore (`.jks`).
 - `ANDROID_KEYSTORE_PASSWORD`
