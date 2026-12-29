@@ -48,7 +48,18 @@ jobs:
       - name: Flutter pub get
         run: flutter pub get
       - name: Build debug arm64 APK
-        run: flutter build apk --debug --target-platform android-arm64
+        shell: bash
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            echo "== build attempt $attempt =="
+            if flutter build apk --debug --target-platform android-arm64; then
+              exit 0
+            fi
+            echo "build failed (attempt $attempt); retrying in 15s"
+            sleep 15
+          done
+          exit 1
       - name: Upload CI APK
         uses: actions/upload-artifact@v7
         with:

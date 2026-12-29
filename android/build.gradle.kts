@@ -1,12 +1,25 @@
+// 仓库顺序按环境切换：CI 可直连官方源，本机网络受限时优先国内镜像。
+val onCi = System.getenv("CI") != null
+
+fun org.gradle.api.artifacts.dsl.RepositoryHandler.mirrors() {
+    maven { url = uri("https://maven.aliyun.com/repository/google") }
+    maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
+    maven { url = uri("https://maven.aliyun.com/repository/central") }
+    maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
+    maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/gradle-plugins") }
+}
+
 allprojects {
     repositories {
-        maven { url = uri("https://maven.aliyun.com/repository/google") }
-        maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
-        maven { url = uri("https://maven.aliyun.com/repository/central") }
-        maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
-        maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/gradle-plugins") }
-        google()
-        mavenCentral()
+        if (onCi) {
+            google()
+            mavenCentral()
+            mirrors()
+        } else {
+            mirrors()
+            google()
+            mavenCentral()
+        }
     }
 }
 

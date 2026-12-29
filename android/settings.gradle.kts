@@ -10,15 +10,29 @@ pluginManagement {
 
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
+    // CI 优先官方源；本机优先国内镜像（与 android/build.gradle.kts 保持一致）。
+    val onCi = System.getenv("CI") != null
+
     repositories {
-        maven { url = uri("https://maven.aliyun.com/repository/google") }
-        maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
-        maven { url = uri("https://maven.aliyun.com/repository/central") }
-        maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
-        maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/gradle-plugins") }
-        google()
-        mavenCentral()
-        gradlePluginPortal()
+        if (onCi) {
+            google()
+            mavenCentral()
+            gradlePluginPortal()
+            maven { url = uri("https://maven.aliyun.com/repository/google") }
+            maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
+            maven { url = uri("https://maven.aliyun.com/repository/central") }
+            maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
+            maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/gradle-plugins") }
+        } else {
+            maven { url = uri("https://maven.aliyun.com/repository/google") }
+            maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
+            maven { url = uri("https://maven.aliyun.com/repository/central") }
+            maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
+            maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/gradle-plugins") }
+            google()
+            mavenCentral()
+            gradlePluginPortal()
+        }
     }
 }
 
