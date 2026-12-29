@@ -4,6 +4,12 @@ All notable changes to MyLife are documented here. Release tags use `vX.Y.Z` and
 
 ## [Unreleased]
 
+### Changed
+- Upgraded Flutter/Dart dependencies: `archive` 4.8.3, `workmanager` 0.10.11, `cupertino_icons` 2.0.0, `flutter_local_notifications` 23.2.0.
+- Upgraded Android toolchain: AGP 9.5.3, Kotlin 2.5.0, Gradle 9.9.4; `compileSdk` raised to 37 (required by flutter_local_notifications 23).
+- Upgraded GitHub Actions: checkout v7, setup-java v6, upload-artifact v7 (CI and Release workflows).
+- Verified locally: analyze clean, 307 tests pass, signed release arm64 APK builds (102.5 MB).
+
 ## [1.0.1] - 2026-12-21
 
 ### Added

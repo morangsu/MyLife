@@ -28,3 +28,5 @@ MyLife is a feature-first Flutter application with local-first storage and optio
 ## Platform
 
 Android is the current release target (arm64 APK). Other Flutter platforms are not part of the current release workflow.
+
+Toolchain: AGP 9.5.3, Kotlin 2.5.0, Gradle 9.9.4, `compileSdk = 37` (flutter_local_notifications 23 requires API 37); CI/release use JDK 21.
